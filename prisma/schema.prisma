@@ -1,0 +1,85 @@
+// MicroMercy — transparent micro-donations for chronic-care & cancer patients in Pakistan.
+// Data layer: Prisma + SQLite (drop-in swappable for Supabase/Postgres later).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+/// Admin-managed payment destinations (Easypaisa, JazzCash, HBL, Bank of Khyber, Meezan, ...)
+model PaymentAccount {
+  id            String   @id @default(cuid())
+  method        String // Easypaisa | JazzCash | HBL | Bank of Khyber | Meezan Bank | ...
+  accountTitle  String
+  accountNumber String
+  iban          String?
+  instructions  String?
+  qrCodeData    String? // compressed base64 data-URL (mirrors a Storage `qr-codes` object)
+  isActive      Boolean  @default(true)
+  sortOrder     Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+/// A donor submission. Text record is kept forever (transparency/audit);
+/// receipt image is auto-purged 45 days after approval.
+model Donation {
+  id            String    @id @default(cuid())
+  trackingCode  String    @unique // e.g. MM-4829
+  donorName     String?
+  isAnonymous   Boolean   @default(false)
+  amountPkr     Int
+  paymentMethod String
+  transactionId String    @unique // duplicate TIDs rejected automatically
+  receiptData   String? // compressed WebP base64 data-URL (mirrors Storage `receipts` bucket)
+  status        String    @default("PENDING") // PENDING | APPROVED | REJECTED
+  actorHash     String // sha256(ip + fingerprint + user-agent)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  reviewedAt    DateTime?
+
+  @@index([status, createdAt])
+  @@index([actorHash])
+}
+
+/// Escalating anti-spam: only incremented when an ADMIN rejects a submission.
+model BlockedActor {
+  id            String    @id @default(cuid())
+  actorHash     String    @unique
+  wrongAttempts Int       @default(0) // attempts within the current stage
+  blockStage    Int       @default(0) // 0 none, 1 (2h), 2 (24h), 3 permanent
+  blockedUntil  DateTime?
+  isPermanent   Boolean   @default(false)
+  lastWrongAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+/// Donor complaints / disputes with optional screenshot + admin reply.
+model Complaint {
+  id             String   @id @default(cuid())
+  trackingCode   String?
+  message        String
+  screenshotData String? // compressed base64 data-URL
+  reply          String?
+  status         String   @default("OPEN") // OPEN | RESOLVED
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([status, createdAt])
+}
+
+/// Single-row site settings (support contacts + chatbot toggle).
+model SiteSetting {
+  id             String   @id @default("default")
+  whatsappNumber String   @default("")
+  phoneNumber    String   @default("")
+  supportEmail   String   @default("")
+  chatbotEnabled Boolean  @default(true)
+  updatedAt      DateTime @updatedAt
+}
