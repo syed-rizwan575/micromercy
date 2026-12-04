@@ -48,26 +48,8 @@ export function Navbar({ activeView }: { activeView: string }) {
           </span>
         </Link>
 
-        {/* Desktop nav */}
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="Main navigation">
-          {NAV_ITEMS.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={cn(
-                "rounded-full px-3.5 py-2 text-sm font-semibold transition-colors",
-                activeView === item.href.slice(1)
-                  ? "bg-emerald-800 text-white"
-                  : "text-slate-700 hover:bg-emerald-50 hover:text-emerald-800"
-              )}
-            >
-              {t(item.key)}
-            </Link>
-          ))}
-        </nav>
-
-        <div className="flex items-center gap-2">
-          <LanguageToggle className="hidden sm:flex" />
+        <div className="flex shrink-0 items-center gap-2">
+          <LanguageToggle />
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
               <Button
@@ -91,7 +73,6 @@ export function Navbar({ activeView }: { activeView: string }) {
                 </SheetTitle>
               </SheetHeader>
               <div className="flex h-full flex-col gap-4 overflow-y-auto px-5 py-5">
-                <LanguageToggle className="w-fit" />
                 <nav className="flex flex-col gap-1" aria-label="Sidebar navigation">
                   {NAV_ITEMS.map((item) => (
                     <Link

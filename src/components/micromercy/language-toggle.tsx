@@ -1,10 +1,9 @@
 "use client";
 
-import { Languages } from "lucide-react";
 import { useLang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-/** Prominent EN / اردو pill toggle used in the navbar and the sidebar. */
+/** Prominent EN / اردو pill toggle used in the navbar. */
 export function LanguageToggle({ className }: { className?: string }) {
   const { lang, setLang, t } = useLang();
 
@@ -17,7 +16,6 @@ export function LanguageToggle({ className }: { className?: string }) {
         className
       )}
     >
-      <Languages className="mx-1.5 h-4 w-4 shrink-0 text-emerald-700" aria-hidden />
       <button
         type="button"
         onClick={() => setLang("en")}
