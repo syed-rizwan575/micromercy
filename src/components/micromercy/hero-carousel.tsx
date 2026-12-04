@@ -9,7 +9,7 @@ import { useLang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const SLIDES = [
-  { src: "/images/slide1.jpg", phraseKey: "hero.phrase1" },
+  { src: "/images/cancer.jpeg", phraseKey: "hero.phrase1" },
   { src: "/images/slide2.jpg", phraseKey: "hero.phrase2" },
   { src: "/images/slide3.jpg", phraseKey: "hero.phrase3" },
   { src: "/images/slide4.jpg", phraseKey: "hero.phrase4" },
