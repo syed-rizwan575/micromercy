@@ -36,15 +36,33 @@ export function HomeApp() {
     const apply = () => {
       setView(getViewFromHash());
       setReady(true);
-      if (!window.location.hash || window.location.hash === "#/") {
-        window.scrollTo({ top: 0 });
-      } else {
-        window.scrollTo({ top: 0 });
-      }
+      window.scrollTo({ top: 0 });
     };
+
     apply();
+
+    const origPushState = window.history.pushState;
+    const origReplaceState = window.history.replaceState;
+
+    window.history.pushState = function (...args) {
+      origPushState.apply(this, args);
+      apply();
+    };
+
+    window.history.replaceState = function (...args) {
+      origReplaceState.apply(this, args);
+      apply();
+    };
+
     window.addEventListener("hashchange", apply);
-    return () => window.removeEventListener("hashchange", apply);
+    window.addEventListener("popstate", apply);
+
+    return () => {
+      window.history.pushState = origPushState;
+      window.history.replaceState = origReplaceState;
+      window.removeEventListener("hashchange", apply);
+      window.removeEventListener("popstate", apply);
+    };
   }, [pathname]);
 
   return (
