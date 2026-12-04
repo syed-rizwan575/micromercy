@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
-/** Public: support contacts + chatbot toggle. */
+/** Public: support contacts + chatbot & donations toggles. */
 export async function GET() {
   const settings = await db.siteSetting.upsert({
     where: { id: "default" },
@@ -16,6 +16,7 @@ export async function GET() {
       phoneNumber: settings.phoneNumber,
       supportEmail: settings.supportEmail,
       chatbotEnabled: settings.chatbotEnabled,
+      donationsEnabled: settings.donationsEnabled,
     },
   });
 }

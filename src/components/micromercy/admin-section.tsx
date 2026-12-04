@@ -2,16 +2,19 @@
 
 import * as React from "react";
 import {
-  BadgeCheck,
+  AlertCircle,
   Banknote,
   CheckCircle2,
+  CornerUpLeft,
   Delete,
+  Eraser,
+  EyeOff,
+  ImageOff,
   Loader2,
   Lock,
   LogOut,
   MessageSquareReply,
   Plus,
-  Eraser,
   RefreshCw,
   Settings,
   ShieldCheck,
@@ -58,11 +61,24 @@ interface AdminDonation {
   amountPkr: number;
   paymentMethod: string;
   transactionId: string;
-  status: "PENDING" | "APPROVED" | "REJECTED";
+  status: "PENDING" | "APPROVED" | "REJECTED" | "IGNORED" | "NEEDS_REVISION";
+  adminNote: string | null;
+  hasReceipt: boolean;
   createdAt: string;
+  reviewedAt: string | null;
+}
+
+interface StatusCounts {
+  PENDING: number;
+  APPROVED: number;
+  REJECTED: number;
+  IGNORED: number;
+  NEEDS_REVISION: number;
 }
 
 type SortKey = "date_desc" | "date_asc" | "amount_desc" | "amount_asc";
+
+const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
 
 export function AdminSection() {
   const { t } = useLang();
@@ -207,20 +223,39 @@ export function AdminSection() {
 function DonationsTab() {
   const { t } = useLang();
   const [donations, setDonations] = React.useState<AdminDonation[] | null>(null);
-  const [counts, setCounts] = React.useState({ PENDING: 0, APPROVED: 0, REJECTED: 0 });
+  const [counts, setCounts] = React.useState<StatusCounts>({
+    PENDING: 0,
+    APPROVED: 0,
+    REJECTED: 0,
+    IGNORED: 0,
+    NEEDS_REVISION: 0,
+  });
   const [status, setStatus] = React.useState("ALL");
   const [sort, setSort] = React.useState<SortKey>("date_desc");
   const [receipt, setReceipt] = React.useState<{ id: string; data: string } | null>(null);
   const [zoom, setZoom] = React.useState(1);
 
+  // Return-for-revision modal state
+  const [returnTarget, setReturnTarget] = React.useState<AdminDonation | null>(null);
+  const [returnNote, setReturnNote] = React.useState("");
+  const [returning, setReturning] = React.useState(false);
+
   const load = React.useCallback(async () => {
     const res = await apiFetch<{
       donations: AdminDonation[];
-      counts: { PENDING: number; APPROVED: number; REJECTED: number };
+      counts: StatusCounts;
     }>(`/api/admin/donations?status=${status}&sort=${sort}`);
     if (res.ok) {
       setDonations(res.data?.donations ?? []);
-      setCounts(res.data?.counts ?? { PENDING: 0, APPROVED: 0, REJECTED: 0 });
+      setCounts(
+        res.data?.counts ?? {
+          PENDING: 0,
+          APPROVED: 0,
+          REJECTED: 0,
+          IGNORED: 0,
+          NEEDS_REVISION: 0,
+        }
+      );
     } else {
       setDonations([]);
     }
@@ -231,8 +266,9 @@ function DonationsTab() {
     load();
   }, [load]);
 
-  async function verify(id: string, action: "APPROVE" | "REJECT") {
+  async function verify(id: string, action: "APPROVE" | "REJECT" | "IGNORE") {
     if (action === "REJECT" && !window.confirm(t("admin.confirmReject"))) return;
+    if (action === "IGNORE" && !window.confirm(t("admin.confirmIgnore"))) return;
     await apiFetch("/api/admin/verify", {
       method: "POST",
       body: JSON.stringify({ id, action }),
@@ -240,7 +276,31 @@ function DonationsTab() {
     load();
   }
 
-  async function removeRejected(id: string) {
+  async function submitReturn(e: React.FormEvent) {
+    e.preventDefault();
+    if (!returnTarget) return;
+    const note = returnNote.trim();
+    if (note.length < 3) return;
+    setReturning(true);
+    const res = await apiFetch("/api/admin/verify", {
+      method: "POST",
+      body: JSON.stringify({ id: returnTarget.id, action: "RETURN", note }),
+    });
+    setReturning(false);
+    if (res.ok) {
+      setReturnTarget(null);
+      setReturnNote("");
+      load();
+    }
+  }
+
+  async function purgeReceipt(id: string) {
+    if (!window.confirm(t("admin.confirmPurgeReceipt"))) return;
+    await apiFetch(`/api/admin/donations/${id}`, { method: "PATCH" });
+    load();
+  }
+
+  async function removeRecord(id: string) {
     if (!window.confirm(t("admin.confirmDelete"))) return;
     await apiFetch(`/api/admin/donations/${id}`, { method: "DELETE" });
     load();
@@ -250,8 +310,18 @@ function DonationsTab() {
     const res = await apiFetch<{ donation: { receiptData: string | null } }>(
       `/api/admin/donations/${d.id}`
     );
-    setReceipt(res.ok && res.data?.donation?.receiptData ? { id: d.id, data: res.data.donation.receiptData } : { id: d.id, data: "" });
+    setReceipt(
+      res.ok && res.data?.donation?.receiptData
+        ? { id: d.id, data: res.data.donation.receiptData }
+        : { id: d.id, data: "" }
+    );
     setZoom(1);
+  }
+
+  function canPurgeScreenshot(d: AdminDonation): boolean {
+    if (d.status !== "APPROVED" || !d.hasReceipt) return false;
+    const approvedTime = d.reviewedAt ? new Date(d.reviewedAt).getTime() : new Date(d.createdAt).getTime();
+    return Date.now() - approvedTime >= THREE_DAYS_MS;
   }
 
   const statusBadge = (s: AdminDonation["status"]) => {
@@ -259,27 +329,37 @@ function DonationsTab() {
       return <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100">{t("admin.pending")}</Badge>;
     if (s === "APPROVED")
       return <Badge className="bg-emerald-700 text-white hover:bg-emerald-700">{t("admin.approved")}</Badge>;
+    if (s === "NEEDS_REVISION")
+      return <Badge className="bg-blue-100 text-blue-900 hover:bg-blue-100">{t("admin.needsRevision")}</Badge>;
+    if (s === "IGNORED")
+      return <Badge className="bg-slate-200 text-slate-700 hover:bg-slate-200">{t("admin.ignored")}</Badge>;
     return <Badge className="bg-red-100 text-red-700 hover:bg-red-100">{t("admin.rejected")}</Badge>;
   };
+
+  const summaryChips: { key: keyof StatusCounts; label: string }[] = [
+    { key: "PENDING", label: t("admin.pending") },
+    { key: "APPROVED", label: t("admin.approved") },
+    { key: "NEEDS_REVISION", label: t("admin.needsRevision") },
+    { key: "IGNORED", label: t("admin.ignored") },
+    { key: "REJECTED", label: t("admin.rejected") },
+  ];
 
   return (
     <div className="mt-5 space-y-4">
       {/* Summary chips */}
-      <div className="grid grid-cols-3 gap-3">
-        {(["PENDING", "APPROVED", "REJECTED"] as const).map((s) => (
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        {summaryChips.map((chip) => (
           <button
-            key={s}
+            key={chip.key}
             type="button"
-            onClick={() => setStatus(status === s ? "ALL" : s)}
+            onClick={() => setStatus(status === chip.key ? "ALL" : chip.key)}
             className={cn(
-              "rounded-2xl border-2 p-4 text-center transition",
-              status === s ? "border-emerald-500 bg-emerald-50" : "border-slate-200 bg-white"
+              "rounded-2xl border-2 p-3.5 text-center transition",
+              status === chip.key ? "border-emerald-500 bg-emerald-50" : "border-slate-200 bg-white"
             )}
           >
-            <p className="text-2xl font-black text-slate-900">{counts[s]}</p>
-            <p className="text-xs font-semibold text-slate-500">
-              {s === "PENDING" ? t("admin.pending") : s === "APPROVED" ? t("admin.approved") : t("admin.rejected")}
-            </p>
+            <p className="text-2xl font-black text-slate-900">{counts[chip.key]}</p>
+            <p className="text-xs font-semibold text-slate-500">{chip.label}</p>
           </button>
         ))}
       </div>
@@ -289,13 +369,15 @@ function DonationsTab() {
         <div className="space-y-1">
           <Label className="text-xs text-slate-500">{t("track.statusLabel")}</Label>
           <Select value={status} onValueChange={setStatus}>
-            <SelectTrigger className="w-40">
+            <SelectTrigger className="w-44">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="ALL">{t("admin.all")}</SelectItem>
               <SelectItem value="PENDING">{t("admin.pending")}</SelectItem>
               <SelectItem value="APPROVED">{t("admin.approved")}</SelectItem>
+              <SelectItem value="NEEDS_REVISION">{t("admin.needsRevision")}</SelectItem>
+              <SelectItem value="IGNORED">{t("admin.ignored")}</SelectItem>
               <SelectItem value="REJECTED">{t("admin.rejected")}</SelectItem>
             </SelectContent>
           </Select>
@@ -321,7 +403,7 @@ function DonationsTab() {
       </div>
 
       {/* List */}
-      <div className="mm-scroll max-h-[560px] space-y-3 overflow-y-auto pe-1">
+      <div className="mm-scroll max-h-[580px] space-y-3 overflow-y-auto pe-1">
         {donations === null && (
           <>
             <Skeleton className="h-24 w-full" />
@@ -338,6 +420,8 @@ function DonationsTab() {
               "border-slate-200",
               d.status === "PENDING" && "border-l-4 border-l-amber-400",
               d.status === "APPROVED" && "border-l-4 border-l-emerald-600",
+              d.status === "NEEDS_REVISION" && "border-l-4 border-l-blue-600",
+              d.status === "IGNORED" && "border-l-4 border-l-slate-400",
               d.status === "REJECTED" && "border-l-4 border-l-red-400"
             )}
           >
@@ -349,6 +433,11 @@ function DonationsTab() {
                       {d.isAnonymous ? t("transparency.anonymous") : d.donorName}
                     </p>
                     {statusBadge(d.status)}
+                    {d.status === "APPROVED" && !d.hasReceipt && (
+                      <Badge variant="outline" className="text-[11px] text-slate-500">
+                        {t("admin.receiptPurgedBadge")}
+                      </Badge>
+                    )}
                   </div>
                   <p className="mt-1 text-sm text-slate-600">
                     <span className="font-bold text-emerald-800">{formatPkr(d.amountPkr)}</span>
@@ -361,11 +450,21 @@ function DonationsTab() {
                     {d.trackingCode} ·{" "}
                     {new Date(d.createdAt).toLocaleString("en-GB", { timeZone: "Asia/Karachi" })}
                   </p>
+                  {d.adminNote && (
+                    <p className="mt-1.5 flex items-center gap-1.5 rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-900">
+                      <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                      {d.adminNote}
+                    </p>
+                  )}
                 </div>
+
                 <div className="flex flex-wrap items-center gap-2">
-                  <Button variant="outline" size="sm" onClick={() => openReceipt(d)} className="rounded-lg">
-                    {t("admin.viewReceipt")}
-                  </Button>
+                  {d.hasReceipt && (
+                    <Button variant="outline" size="sm" onClick={() => openReceipt(d)} className="rounded-lg">
+                      {t("admin.viewReceipt")}
+                    </Button>
+                  )}
+
                   {d.status === "PENDING" && (
                     <>
                       <Button
@@ -378,6 +477,27 @@ function DonationsTab() {
                       </Button>
                       <Button
                         size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          setReturnTarget(d);
+                          setReturnNote("");
+                        }}
+                        className="gap-1 rounded-lg border-blue-300 text-blue-900 hover:bg-blue-50"
+                      >
+                        <CornerUpLeft className="h-4 w-4" aria-hidden />
+                        {t("admin.returnRevision")}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => verify(d.id, "IGNORE")}
+                        className="gap-1 rounded-lg border-slate-300 text-slate-700 hover:bg-slate-100"
+                      >
+                        <EyeOff className="h-4 w-4" aria-hidden />
+                        {t("admin.ignore")}
+                      </Button>
+                      <Button
+                        size="sm"
                         variant="destructive"
                         onClick={() => verify(d.id, "REJECT")}
                         className="gap-1 rounded-lg"
@@ -387,11 +507,24 @@ function DonationsTab() {
                       </Button>
                     </>
                   )}
-                  {d.status === "REJECTED" && (
+
+                  {canPurgeScreenshot(d) && (
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => removeRejected(d.id)}
+                      onClick={() => purgeReceipt(d.id)}
+                      className="gap-1 rounded-lg border-amber-300 text-amber-800 hover:bg-amber-50"
+                    >
+                      <ImageOff className="h-4 w-4" aria-hidden />
+                      {t("admin.purgeReceipt")}
+                    </Button>
+                  )}
+
+                  {(d.status === "REJECTED" || d.status === "IGNORED") && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => removeRecord(d.id)}
                       className="gap-1 rounded-lg border-red-300 text-red-700 hover:bg-red-50"
                     >
                       <Trash2 className="h-4 w-4" aria-hidden />
@@ -405,6 +538,50 @@ function DonationsTab() {
         ))}
       </div>
       <p className="text-xs text-slate-500">{t("admin.approvedProtected")}</p>
+
+      {/* Return for correction dialog */}
+      <Dialog open={returnTarget !== null} onOpenChange={(open) => !open && setReturnTarget(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{t("admin.returnTitle")}</DialogTitle>
+            <DialogDescription>{t("admin.returnDesc")}</DialogDescription>
+          </DialogHeader>
+          {returnTarget && (
+            <form onSubmit={submitReturn} className="space-y-4">
+              <div className="rounded-xl bg-slate-50 p-3 text-xs text-slate-700">
+                <span className="font-mono font-bold">{returnTarget.trackingCode}</span> ·{" "}
+                <span className="font-bold text-emerald-800">{formatPkr(returnTarget.amountPkr)}</span> ·{" "}
+                {returnTarget.paymentMethod} ({returnTarget.transactionId})
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="return-note">{t("admin.returnNoteLabel")} *</Label>
+                <Textarea
+                  id="return-note"
+                  value={returnNote}
+                  onChange={(e) => setReturnNote(e.target.value)}
+                  placeholder={t("admin.returnNotePh")}
+                  rows={3}
+                  maxLength={500}
+                  required
+                />
+              </div>
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => setReturnTarget(null)}>
+                  {t("admin.cancel")}
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={returning || returnNote.trim().length < 3}
+                  className="bg-blue-900 hover:bg-blue-800"
+                >
+                  {returning ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                  {t("admin.returnSend")}
+                </Button>
+              </DialogFooter>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* Zoomable receipt modal */}
       <Dialog open={receipt !== null} onOpenChange={(open) => !open && setReceipt(null)}>
@@ -862,8 +1039,23 @@ function SettingsTab() {
           />
         </div>
       </div>
+
+      {/* Global Donations Pause Toggle */}
+      <div className="flex items-center justify-between rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4">
+        <div className="pe-4">
+          <p className="font-bold text-slate-900">{t("admin.donationsToggle")}</p>
+          <p className="text-xs text-slate-600">{t("admin.donationsDesc")}</p>
+        </div>
+        <Switch
+          checked={settings.donationsEnabled !== false}
+          onCheckedChange={(v) => setSettings({ ...settings, donationsEnabled: v })}
+          aria-label={t("admin.donationsToggle")}
+        />
+      </div>
+
+      {/* AI Chatbot Toggle */}
       <div className="flex items-center justify-between rounded-2xl border border-slate-200 p-4">
-        <div>
+        <div className="pe-4">
           <p className="font-bold text-slate-900">{t("admin.chatbotToggle")}</p>
           <p className="text-xs text-slate-500">{t("admin.chatbotDesc")}</p>
         </div>
@@ -873,6 +1065,7 @@ function SettingsTab() {
           aria-label={t("admin.chatbotToggle")}
         />
       </div>
+
       {saved && <p className="text-sm font-semibold text-emerald-700">{t("admin.settingsSaved")}</p>}
       <Button type="submit" disabled={saving} className="rounded-xl bg-emerald-800 px-8 hover:bg-emerald-700">
         {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}

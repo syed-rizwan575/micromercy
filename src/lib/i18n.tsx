@@ -67,6 +67,10 @@ const en: Dict = {
     "Too many invalid submissions from this device. You can submit again in",
   "donate.blockedPerm":
     "This device is permanently blocked from submitting donations due to repeated invalid submissions. Please contact support if you believe this is a mistake.",
+  "donate.pausedTitle": "We Truly Admire Your Generous Spirit",
+  "donate.pausedBody":
+    "Thank you from the bottom of our hearts for coming forward to help a patient in need — your kindness and willingness to give mean everything to us. New donation submissions are temporarily paused by our admin team for verification and maintenance. Please do not be discouraged; check back shortly once the team reopens donations.",
+  "donate.pausedBack": "Back to payment methods",
   "donate.successTitle": "Thank you for your generosity!",
   "donate.successBody":
     "Your donation has been received and is now awaiting verification by our admin team. Save your tracking code — you can use it anytime to check your donation status.",
@@ -99,6 +103,18 @@ const en: Dict = {
   "track.rejectedTitle": "Donation Could Not Be Verified",
   "track.rejectedBody":
     "We're sorry, but your screenshot or transaction details could not be verified. Please double-check your Transaction ID and screenshot, then resubmit with accurate transaction details.",
+  "track.ignoredTitle": "Submission Closed Without Penalty",
+  "track.ignoredBody":
+    "This submission was set aside by our admin team (for example, as an accidental duplicate or incomplete test) without affecting your account standing. If you made a real transfer, please submit it again with clear details.",
+  "track.revisionTitle": "Correction Requested by Admin",
+  "track.revisionBody":
+    "Your donation was reviewed, and our admin team asked for a quick correction before approving it. Update your details below and resubmit — your tracking code stays the same.",
+  "track.adminComment": "Admin note",
+  "track.updateAmount": "Corrected Amount (PKR)",
+  "track.updateTid": "Transaction ID (TID)",
+  "track.updateReceiptOptional": "Replace screenshot (optional — leave blank to keep existing)",
+  "track.submitRevision": "Update & Resubmit for Verification",
+  "track.revisionSuccess": "Updated! Your donation is back in the verification queue under the same tracking code.",
   "track.resubmit": "Resubmit donation",
   "track.notFound": "No donation found for this tracking code. Please check the code and try again.",
   "track.codeLabel": "Tracking code",
@@ -163,12 +179,26 @@ const en: Dict = {
   "admin.pending": "Pending",
   "admin.approved": "Approved",
   "admin.rejected": "Rejected",
+  "admin.ignored": "Ignored",
+  "admin.needsRevision": "Needs Revision",
   "admin.sortDateNew": "Newest first",
   "admin.sortDateOld": "Oldest first",
   "admin.sortAmountHigh": "Amount: high to low",
   "admin.sortAmountLow": "Amount: low to high",
   "admin.approve": "Verify & Approve",
   "admin.reject": "Reject",
+  "admin.ignore": "Ignore",
+  "admin.returnRevision": "Return with Note",
+  "admin.returnTitle": "Return Submission to Donor for Correction",
+  "admin.returnDesc":
+    "Admins cannot edit donor amounts directly. Write a clear note explaining what the donor needs to fix (for example, matching the entered PKR amount to their receipt screenshot).",
+  "admin.returnNoteLabel": "Comment for donor",
+  "admin.returnNotePh": "e.g. Your receipt shows Rs. 500, but Rs. 5,000 was entered. Please update the amount and resubmit.",
+  "admin.returnSend": "Send Back to Donor",
+  "admin.purgeReceipt": "Purge Screenshot (3d+)",
+  "admin.receiptPurgedBadge": "Screenshot purged",
+  "admin.confirmPurgeReceipt":
+    "Permanently delete this receipt screenshot while keeping the verified text & TID record in the public ledger?",
   "admin.delete": "Delete",
   "admin.deleted": "Record deleted.",
   "admin.viewReceipt": "View receipt",
@@ -177,7 +207,7 @@ const en: Dict = {
   "admin.receiptAlt": "Donation receipt screenshot",
   "admin.zoomHint": "Scroll or pinch to zoom · click outside to close",
   "admin.approvedProtected":
-    "Approved records are protected and cannot be deleted — they remain in the permanent public ledger.",
+    "Approved text records are protected and remain in the permanent public ledger. Their receipt screenshots can be purged manually after 3 days (or auto-purged after 45 days).",
   "admin.addAccount": "Add payment account",
   "admin.editAccount": "Edit payment account",
   "admin.method": "Payment method",
@@ -198,15 +228,19 @@ const en: Dict = {
   "admin.replyPh": "Type an official reply…",
   "admin.postReply": "Post reply",
   "admin.noComplaints": "No complaints right now.",
-  "admin.settingsTitle": "Support Contacts & Chatbot",
+  "admin.settingsTitle": "Support Contacts, Donations Gate & Chatbot",
   "admin.whatsapp": "WhatsApp number",
   "admin.phone": "Phone number",
   "admin.email": "Support email",
+  "admin.donationsToggle": "Accepting Donations",
+  "admin.donationsDesc":
+    "Turn OFF to temporarily pause new donation submissions (protects against spam floods or during maintenance).",
   "admin.chatbotToggle": "AI Chatbot",
   "admin.chatbotDesc": "Show or hide the floating AI assistant for visitors.",
   "admin.settingsSaved": "Settings saved.",
-  "admin.confirmReject": "Reject this submission as fake/invalid?",
-  "admin.confirmDelete": "Delete this rejected record and its screenshot?",
+  "admin.confirmReject": "Reject this submission as fake/invalid? (This adds a strike to the sender's device.)",
+  "admin.confirmIgnore": "Ignore this submission without penalizing the sender's device?",
+  "admin.confirmDelete": "Delete this record and its screenshot?",
 
   // Chatbot
   "chat.open": "Open AI assistant",
@@ -305,7 +339,11 @@ const ur: Dict = {
   "donate.blocked": "اس ڈیوائس سے بہت زیادہ غلط جمع کروائیں ہوئی ہیں۔ آپ دوبارہ جمع کرا سکتے ہیں بعد از",
   "donate.blockedPerm":
     "بار بار غلط جمع کروانے کی وجہ سے اس ڈیوائس سے عطیہ جمع کرنا مستقل طور پر بند کر دیا گیا ہے۔ اگر آپ کو لگتا ہے یہ غلطی ہے تو سپورٹ سے رابطہ کریں۔",
-  "donate.successTitle": "آپ کی سخاوی کا شکریہ!",
+  "donate.pausedTitle": "ہم آپ کے جذبۂ خیر کو دل سے سلام پیش کرتے ہیں",
+  "donate.pausedBody":
+    "کسی مستحق مریض کی مدد کے لیے آگے آنے پر ہم تہہ دل سے آپ کے شکر گزار ہیں — آپ کی یہ ہمدردی ہمارے لیے بہت قیمتی ہے۔ انتظامی تصدیق اور دیکھ بھال کے باعث نئے عطیات جمع کروانے کا عمل عارضی طور پر روکا گیا ہے۔ براہ کرم دل برداشتہ نہ ہوں اور ایڈمن کی جانب سے نظام دوبارہ کھلنے پر تشریف لائیں۔",
+  "donate.pausedBack": "ادائیگی کے طریقوں پر واپس جائیں",
+  "donate.successTitle": "آپ کی سخاوت کا شکریہ!",
   "donate.successBody":
     "آپ کا عطیہ موصول ہو گیا ہے اور اب ہماری ایڈمن ٹیم اس کی تصدیق کر رہی ہے۔ اپنا ٹریکنگ کوڈ محفوظ رکھیں — آپ اس سے کسی بھی وقت اپنے عطیے کی حالت چیک کر سکتے ہیں۔",
   "donate.yourCode": "آپ کا ٹریکنگ کوڈ",
@@ -315,7 +353,7 @@ const ur: Dict = {
   "donate.donateAgain": "دوبارہ عطیہ دیں",
   "donate.loadingMethods": "ادائیگی کے طریقے لوڈ ہو رہے ہیں…",
   "donate.noMethods": "اس وقت کوئی ادائیگی کا طریقہ دستیاب نہیں ہے۔ براہ کرم بعد میں کوشش کریں۔",
-  "donate.invalidAmount": "براہ کرم روپے میں درست رقم درج کریں (کم از کم 1 روپہ)۔",
+  "donate.invalidAmount": "براہ کرم روپے میں درست رقم درج کریں (کم از کم 1 روپیہ)۔",
   "donate.invalidName": "براہ کرم اپنا نام درج کریں یا گمنام منتخب کریں۔",
 
   // Track
@@ -337,6 +375,18 @@ const ur: Dict = {
   "track.rejectedTitle": "عطیے کی تصدیق نہیں ہو سکی",
   "track.rejectedBody":
     "ہمیں افسوس ہے، آپ کا اسکرین شاٹ یا ٹرانزیکشن کی تفصیلات تصدیق نہیں ہو سکیں۔ براہ کرم اپنا ٹرانزیکشن آئی ڈی اور اسکرین شاٹ دوبارہ چیک کریں اور درست تفصیلات کے ساتھ دوبارہ جمع کریں۔",
+  "track.ignoredTitle": "درخواست بغیر کسی پابندی کے بند کر دی گئی",
+  "track.ignoredBody":
+    "ہماری ایڈمن ٹیم نے اس اندراج کو (مثلاً غلطی سے دو بار جمع ہونے یا نامکمل ٹیسٹ کی وجہ سے) آپ کی ڈیوائس پر کوئی پابندی لگائے بغیر الگ کر دیا ہے۔ اگر آپ نے واقعی رقم بھیجی ہے تو براہ کرم واضح تفصیلات کے ساتھ دوبارہ جمع کروائیں۔",
+  "track.revisionTitle": "ایڈمن کی جانب سے تصحیح درکار ہے",
+  "track.revisionBody":
+    "آپ کے عطیے کا جائزہ لیا گیا ہے اور منظوری سے قبل ایڈمن ٹیم نے معمولی تصحیح کی درخواست کی ہے۔ نیچے اپنی تفصیلات درست کر کے دوبارہ جمع کروائیں — آپ کا ٹریکنگ کوڈ وہی رہے گا۔",
+  "track.adminComment": "ایڈمن کا پیغام",
+  "track.updateAmount": "درست رقم (روپے)",
+  "track.updateTid": "ٹرانزیکشن آئی ڈی (TID)",
+  "track.updateReceiptOptional": "اسکرین شاٹ تبدیل کریں (اختیاری — پرانا برقرار رکھنے کے لیے خالی چھوڑیں)",
+  "track.submitRevision": "تصحیح کے بعد دوبارہ جمع کریں",
+  "track.revisionSuccess": "اپ ڈیٹ ہو گیا! آپ کا عطیہ اسی ٹریکنگ کوڈ کے ساتھ دوبارہ تصدیق کے لیے بھیج دیا گیا ہے۔",
   "track.resubmit": "دوبارہ عطیہ جمع کریں",
   "track.notFound": "اس ٹریکنگ کوڈ سے کوئی عطیہ نہیں ملا۔ براہ کرم کوڈ چیک کر کے دوبارہ کوشش کریں۔",
   "track.codeLabel": "ٹریکنگ کوڈ",
@@ -348,7 +398,7 @@ const ur: Dict = {
   // Transparency
   "transparency.title": "آج کے عطیات",
   "transparency.subtitle":
-    "ہر تصدیق شدہ عطیے کی عوامی اور قابلِ آڈٹ رپورٹ۔ بدعنوانی روکنے کے لیے کوئی بھی تاریخ منتخب کریں اور دیکھیں کہ ہر روپہ کہاں سے آیا۔",
+    "ہر تصدیق شدہ عطیے کی عوامی اور قابلِ آڈٹ رپورٹ۔ بدعنوانی روکنے کے لیے کوئی بھی تاریخ منتخب کریں اور دیکھیں کہ ہر روپیہ کہاں سے آیا۔",
   "transparency.date": "تاریخ منتخب کریں (پاکستان کا وقت)",
   "transparency.totalBtn": "آج کا کل میزان معلوم کریں",
   "transparency.totalLabel": "منتخب تاریخ کی تصدیق شدہ کل رقم",
@@ -401,12 +451,26 @@ const ur: Dict = {
   "admin.pending": "زیرِ التواء",
   "admin.approved": "تصدیق شدہ",
   "admin.rejected": "مسترد",
+  "admin.ignored": "نظر انداز",
+  "admin.needsRevision": "تصحیح درکار",
   "admin.sortDateNew": "پہلے نیا",
   "admin.sortDateOld": "پہلے پرانا",
   "admin.sortAmountHigh": "رقم: زیادہ سے کم",
   "admin.sortAmountLow": "رقم: کم سے زیادہ",
   "admin.approve": "تصدیق کریں اور منظور کریں",
   "admin.reject": "مسترد کریں",
+  "admin.ignore": "نظر انداز کریں",
+  "admin.returnRevision": "تبصرہ کے ساتھ واپس کریں",
+  "admin.returnTitle": "تصحیح کے لیے عطیہ دہندہ کو واپس بھیجیں",
+  "admin.returnDesc":
+    "ایڈمن براہِ راست عطیے کی رقم تبدیل نہیں کر سکتا۔ واضح پیغام لکھیں کہ عطیہ دہندہ کو کیا درست کرنا ہے (مثلاً رسید کے مطابق رقم درست کریں)۔",
+  "admin.returnNoteLabel": "عطیہ دہندہ کے لیے پیغام",
+  "admin.returnNotePh": "مثلاً آپ کی رسید میں 500 روپے ہیں لیکن 5000 درج کیے گئے ہیں۔ براہ کرم رقم درست کر کے دوبارہ جمع کروائیں۔",
+  "admin.returnSend": "عطیہ دہندہ کو واپس بھیجیں",
+  "admin.purgeReceipt": "اسکرین شاٹ حذف کریں (3 دن+)",
+  "admin.receiptPurgedBadge": "اسکرین شاٹ حذف شدہ",
+  "admin.confirmPurgeReceipt":
+    "کیا آپ واقعی اس رسید کا اسکرین شاٹ مستقل طور پر حذف کرنا چاہتے ہیں؟ تصدیق شدہ متن اور ٹرانزیکشن آئی ڈی عوامی رپورٹ میں برقرار رہیں گے۔",
   "admin.delete": "حذف کریں",
   "admin.deleted": "ریکارڈ حذف ہو گیا۔",
   "admin.viewReceipt": "رسید دیکھیں",
@@ -415,7 +479,7 @@ const ur: Dict = {
   "admin.receiptAlt": "عطیے کے اسکرین شاٹ کی رسید",
   "admin.zoomHint": "زوم کرنے کے لیے اسکرول یا پنچ کریں · بند کرنے کے لیے باہر کلک کریں",
   "admin.approvedProtected":
-    "تصدیق شدہ ریکارڈ محفوظ ہیں اور حذف نہیں ہو سکتے — یہ مستقل عوامی رپورٹ میں رہتے ہیں۔",
+    "تصدیق شدہ تحریری ریکارڈ محفوظ ہیں اور عوامی رپورٹ میں مستقل رہتے ہیں۔ منظوری کے 3 دن بعد ان کے اسکرین شاٹس دستی طور پر حذف کیے جا سکتے ہیں (یا 45 دن بعد خودکار حذف ہو جاتے ہیں)۔",
   "admin.addAccount": "ادائیگی کا اکاؤنٹ شامل کریں",
   "admin.editAccount": "ادائیگی کا اکاؤنٹ تبدیل کریں",
   "admin.method": "ادائیگی کا طریقہ",
@@ -436,15 +500,19 @@ const ur: Dict = {
   "admin.replyPh": "سرکاری جواب لکھیں…",
   "admin.postReply": "جواب شائع کریں",
   "admin.noComplaints": "اس وقت کوئی شکایت نہیں ہے۔",
-  "admin.settingsTitle": "سپورٹ رابطے اور چیٹ بوٹ",
+  "admin.settingsTitle": "سپورٹ رابطے، عطیات کی بندش اور چیٹ بوٹ",
   "admin.whatsapp": "واٹس ایپ نمبر",
   "admin.phone": "فون نمبر",
   "admin.email": "سپورٹ ای میل",
+  "admin.donationsToggle": "عطیات کی وصولی جاری رکھیں",
+  "admin.donationsDesc":
+    "نئے عطیات کی وصولی عارضی طور پر روکنے کے لیے اسے بند (OFF) کریں (حملوں یا دیکھ بھال کے دوران تحفظ کے لیے)۔",
   "admin.chatbotToggle": "اے آئی چیٹ بوٹ",
   "admin.chatbotDesc": "زائرین کے لیے تیرتا ہوا اے آئی اسسٹنٹ دکھائیں یا چھپائیں۔",
   "admin.settingsSaved": "ترتیبات محفوظ ہو گئیں۔",
-  "admin.confirmReject": "اس جمع کروائے گئے ریکارڈ کو جعلی/غلط قرار دے کر مسترد کریں؟",
-  "admin.confirmDelete": "یہ مسترد شدہ ریکارڈ اور اس کا اسکرین شاٹ حذف کریں؟",
+  "admin.confirmReject": "اس اندراج کو جعلی/غلط قرار دے کر مسترد کریں؟ (اس سے بھیجنے والے کی ڈیوائس پر خلاف ورزی درج ہوگی۔)",
+  "admin.confirmIgnore": "بھیجنے والے کی ڈیوائس پر کوئی پابندی لگائے بغیر اس اندراج کو نظر انداز کریں؟",
+  "admin.confirmDelete": "یہ ریکارڈ اور اس کا اسکرین شاٹ حذف کریں؟",
 
   // Chatbot
   "chat.open": "اے آئی اسسٹنٹ کھولیں",
@@ -463,7 +531,7 @@ const ur: Dict = {
 
   // Footer
   "footer.mission":
-    "مائیکرو مرسی ایک رضاکارانہ اقدام ہے جو پاکستان بھر میں کم مرتبی والے دائمی علاج اور کینسر کے مریضوں تک شفاف مائیکرو عطیات پہنچاتا ہے۔ ہر تصدیق شدہ روپہ ہماری عوامی روزانہ رپورٹ میں شائع ہوتا ہے۔",
+    "مائیکرو مرسی ایک رضاکارانہ اقدام ہے جو پاکستان بھر میں کم استطاعت والے دائمی علاج اور کینسر کے مریضوں تک شفاف مائیکرو عطیات پہنچاتا ہے۔ ہر تصدیق شدہ روپیہ ہماری عوامی روزانہ رپورٹ میں شائع ہوتا ہے۔",
   "footer.quickLinks": "فوری روابط",
   "footer.contact": "رابطہ و سپورٹ",
   "footer.whatsapp": "واٹس ایپ",
@@ -477,7 +545,7 @@ const ur: Dict = {
   "common.error": "کچھ غلط ہو گیا۔",
   "common.retry": "دوبارہ کوشش کریں",
   "common.pkr": "روپے",
-  "common.rs": "روپہ",
+  "common.rs": "روپیہ",
   "common.language": "زبان",
   "common.englishShort": "EN",
   "common.urduShort": "اردو",

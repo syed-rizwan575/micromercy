@@ -2,7 +2,16 @@
 
 import * as React from "react";
 import { motion } from "framer-motion";
-import { ArrowLeft, BadgeCheck, Banknote, CheckCircle2, Clock, QrCode, ShieldCheck } from "lucide-react";
+import {
+  ArrowLeft,
+  BadgeCheck,
+  Banknote,
+  CheckCircle2,
+  Clock,
+  HeartHandshake,
+  QrCode,
+  ShieldCheck,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -11,11 +20,10 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { apiFetch } from "@/lib/client/api";
 import { saveTrackingCode } from "@/lib/client/storage";
-import { formatPkr } from "@/lib/client/format";
 import { useLang } from "@/lib/i18n";
 import { CopyButton } from "./copy-button";
 import { ReceiptUpload } from "./receipt-upload";
-import type { PaymentAccountInfo } from "@/lib/types";
+import type { PaymentAccountInfo, SiteSettingsInfo } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 interface SubmitResponse {
@@ -29,6 +37,7 @@ interface SubmitResponse {
 export function DonateSection() {
   const { t } = useLang();
   const [accounts, setAccounts] = React.useState<PaymentAccountInfo[] | null>(null);
+  const [donationsEnabled, setDonationsEnabled] = React.useState<boolean>(true);
   const [selected, setSelected] = React.useState<PaymentAccountInfo | null>(null);
   const [receipt, setReceipt] = React.useState<string | null>(null);
   const [name, setName] = React.useState("");
@@ -45,6 +54,14 @@ export function DonateSection() {
     apiFetch<{ accounts: PaymentAccountInfo[] }>("/api/payment-accounts")
       .then((res) => setAccounts(res.data?.accounts ?? []))
       .catch(() => setAccounts([]));
+
+    apiFetch<{ settings: SiteSettingsInfo }>("/api/settings")
+      .then((res) => {
+        if (res.ok && res.data?.settings) {
+          setDonationsEnabled(res.data.settings.donationsEnabled !== false);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   // Live countdown while blocked
@@ -63,6 +80,22 @@ export function DonateSection() {
     const m = Math.floor((totalSeconds % 3600) / 60);
     const s = totalSeconds % 60;
     return h > 0 ? `${h}h ${m}m ${s}s` : `${m}m ${s}s`;
+  }
+
+  async function handleSelectAccount(account: PaymentAccountInfo) {
+    // Re-check latest toggle status when user clicks a payment method
+    try {
+      const res = await apiFetch<{ settings: SiteSettingsInfo }>("/api/settings");
+      if (res.ok && res.data?.settings && res.data.settings.donationsEnabled === false) {
+        setDonationsEnabled(false);
+        setSelected(account);
+        return;
+      }
+      setDonationsEnabled(true);
+    } catch {
+      /* proceed with cached state */
+    }
+    setSelected(account);
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -109,7 +142,9 @@ export function DonateSection() {
       }
 
       const err = res.data?.error;
-      if (err === "DUPLICATE_TID") setError(t("donate.dupTid"));
+      if (err === "DONATIONS_PAUSED") {
+        setDonationsEnabled(false);
+      } else if (err === "DUPLICATE_TID") setError(t("donate.dupTid"));
       else if (err === "PERMANENT_BLOCK") setPermanentBlock(true);
       else if (err === "ACTOR_BLOCKED") {
         setBlockedSeconds(res.data?.secondsRemaining ?? 600);
@@ -224,7 +259,7 @@ export function DonateSection() {
                   <button
                     key={account.id}
                     type="button"
-                    onClick={() => setSelected(account)}
+                    onClick={() => handleSelectAccount(account)}
                     className="group rounded-2xl border-2 border-slate-200 bg-white p-5 text-start shadow-sm transition-all hover:-translate-y-0.5 hover:border-emerald-500 hover:shadow-lg hover:shadow-emerald-100"
                   >
                     <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-900 transition-colors group-hover:bg-emerald-700 group-hover:text-white">
@@ -238,6 +273,29 @@ export function DonateSection() {
               </div>
             )}
           </>
+        ) : !donationsEnabled ? (
+          <Card className="mx-auto max-w-2xl border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-amber-50/40 shadow-lg">
+            <CardContent className="space-y-4 p-8 text-center">
+              <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
+                <HeartHandshake className="h-7 w-7" aria-hidden />
+              </span>
+              <h3 className="text-2xl font-extrabold text-slate-900">{t("donate.pausedTitle")}</h3>
+              <p className="text-sm leading-relaxed text-slate-700 sm:text-base">
+                {t("donate.pausedBody")}
+              </p>
+              <div className="pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setSelected(null)}
+                  className="gap-1.5 rounded-full border-emerald-300 text-emerald-800 hover:bg-emerald-50"
+                >
+                  <ArrowLeft className="h-4 w-4 rtl:rotate-180" aria-hidden />
+                  {t("donate.pausedBack")}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
         ) : (
           <div className="grid gap-8 lg:grid-cols-2">
             {/* Left: payment account details */}

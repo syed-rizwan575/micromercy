@@ -21,7 +21,10 @@ export async function PUT(req: NextRequest) {
     phoneNumber?: string;
     supportEmail?: string;
     chatbotEnabled?: boolean;
+    donationsEnabled?: boolean;
   } | null;
+
+  const donationsEnabled = body?.donationsEnabled ?? true;
 
   const settings = await db.siteSetting.upsert({
     where: { id: "default" },
@@ -30,6 +33,7 @@ export async function PUT(req: NextRequest) {
       phoneNumber: (body?.phoneNumber ?? "").trim(),
       supportEmail: (body?.supportEmail ?? "").trim(),
       chatbotEnabled: Boolean(body?.chatbotEnabled),
+      donationsEnabled: Boolean(donationsEnabled),
     },
     create: {
       id: "default",
@@ -37,6 +41,7 @@ export async function PUT(req: NextRequest) {
       phoneNumber: (body?.phoneNumber ?? "").trim(),
       supportEmail: (body?.supportEmail ?? "").trim(),
       chatbotEnabled: Boolean(body?.chatbotEnabled),
+      donationsEnabled: Boolean(donationsEnabled),
     },
   });
   return NextResponse.json({ settings });

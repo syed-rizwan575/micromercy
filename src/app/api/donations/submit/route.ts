@@ -10,6 +10,12 @@ function jsonError(error: string, status: number, extra: Record<string, unknown>
 
 export async function POST(req: Request) {
   try {
+    // 0. Check if donations are globally enabled by admin
+    const settings = await db.siteSetting.findUnique({ where: { id: "default" } });
+    if (settings && !settings.donationsEnabled) {
+      return jsonError("DONATIONS_PAUSED", 503);
+    }
+
     // 1. Anti-spam gate: block currently-blocked actors with a countdown.
     const actorHash = getActorHash(req);
     const block = await checkBlock(actorHash);
@@ -40,7 +46,7 @@ export async function POST(req: Request) {
     }
     const isAnonymous = Boolean(body.isAnonymous);
     const donorName = isAnonymous ? null : (body.donorName ?? "").trim();
-    if (!isAnonymous && (donorName.length < 2 || donorName.length > 80)) {
+    if (!isAnonymous && (!donorName || donorName.length < 2 || donorName.length > 80)) {
       return jsonError("INVALID_NAME", 400);
     }
     const receipt = (body.receiptData ?? "").trim();

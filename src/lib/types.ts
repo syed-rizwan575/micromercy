@@ -17,7 +17,8 @@ export interface DonationInfo {
   amountPkr: number;
   paymentMethod: string;
   transactionId: string;
-  status: "PENDING" | "APPROVED" | "REJECTED";
+  status: "PENDING" | "APPROVED" | "REJECTED" | "IGNORED" | "NEEDS_REVISION";
+  adminNote: string | null;
   createdAt: string;
   reviewedAt: string | null;
 }
@@ -45,4 +46,5 @@ export interface SiteSettingsInfo {
   phoneNumber: string;
   supportEmail: string;
   chatbotEnabled: boolean;
+  donationsEnabled: boolean;
 }

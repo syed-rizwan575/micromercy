@@ -27,7 +27,7 @@ model PaymentAccount {
 }
 
 /// A donor submission. Text record is kept forever (transparency/audit);
-/// receipt image is auto-purged 45 days after approval.
+/// receipt image is auto-purged 45 days after approval (or manually after 3 days).
 model Donation {
   id            String    @id @default(cuid())
   trackingCode  String    @unique // e.g. MM-4829
@@ -37,7 +37,8 @@ model Donation {
   paymentMethod String
   transactionId String    @unique // duplicate TIDs rejected automatically
   receiptData   String? // compressed WebP base64 data-URL (mirrors Storage `receipts` bucket)
-  status        String    @default("PENDING") // PENDING | APPROVED | REJECTED
+  status        String    @default("PENDING") // PENDING | APPROVED | REJECTED | IGNORED | NEEDS_REVISION
+  adminNote     String? // comment when returned to donor for amount/details correction
   actorHash     String // sha256(ip + fingerprint + user-agent)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
@@ -74,12 +75,13 @@ model Complaint {
   @@index([status, createdAt])
 }
 
-/// Single-row site settings (support contacts + chatbot toggle).
+/// Single-row site settings (support contacts + chatbot & donations toggles).
 model SiteSetting {
-  id             String   @id @default("default")
-  whatsappNumber String   @default("")
-  phoneNumber    String   @default("")
-  supportEmail   String   @default("")
-  chatbotEnabled Boolean  @default(true)
-  updatedAt      DateTime @updatedAt
+  id               String   @id @default("default")
+  whatsappNumber   String   @default("")
+  phoneNumber      String   @default("")
+  supportEmail     String   @default("")
+  chatbotEnabled   Boolean  @default(true)
+  donationsEnabled Boolean  @default(true)
+  updatedAt        DateTime @updatedAt
 }
