@@ -81,6 +81,9 @@ export async function POST(req: Request) {
       `\n- Support Phone: ${settings?.phoneNumber || "Not set"}` +
       `\n- Support Email: ${settings?.supportEmail || "Not set"}`;
 
+    // Strip leading assistant greeting so messages sent to Groq begin cleanly with a user turn
+    const cleanHistory = history.filter((m, idx) => !(idx === 0 && m.role === "assistant"));
+
     const groqRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -93,7 +96,7 @@ export async function POST(req: Request) {
         max_tokens: 700,
         messages: [
           { role: "system", content: SYSTEM_PROMPT + liveContext },
-          ...history.map((m) => ({ role: m.role, content: m.content })),
+          ...cleanHistory.map((m) => ({ role: m.role, content: m.content })),
         ],
       }),
     });
@@ -101,7 +104,10 @@ export async function POST(req: Request) {
     if (!groqRes.ok) {
       const errText = await groqRes.text().catch(() => "");
       console.error("Groq API error:", groqRes.status, errText);
-      return NextResponse.json({ error: "CHAT_FAILED" }, { status: 502 });
+      return NextResponse.json(
+        { error: "CHAT_FAILED", groqStatus: groqRes.status, detail: errText },
+        { status: 502 }
+      );
     }
 
     const data = (await groqRes.json()) as {
