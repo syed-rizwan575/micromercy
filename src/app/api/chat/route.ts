@@ -91,9 +91,10 @@ export async function POST(req: Request) {
         Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
-        temperature: 0.55,
-        max_tokens: 700,
+     model: "openai/gpt-oss-120b",
+     reasoning_effort: "low",
+     temperature: 0.55,
+     max_tokens: 1000,
         messages: [
           { role: "system", content: SYSTEM_PROMPT + liveContext },
           ...cleanHistory.map((m) => ({ role: m.role, content: m.content })),
