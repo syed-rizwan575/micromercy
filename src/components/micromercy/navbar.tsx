@@ -20,7 +20,6 @@ const NAV_ITEMS = [
   { href: "#/track", key: "nav.track" },
   { href: "#/transparency", key: "nav.transparency" },
   { href: "#/complaints", key: "nav.complaints" },
-  { href: "#/admin", key: "nav.admin" },
 ];
 
 export function Navbar({ activeView }: { activeView: string }) {
