@@ -13,17 +13,22 @@ interface ChatMessage {
   content: string;
 }
 
-const URDU_REGEX = /[\u0600-\u06FF]/;
-
-function hasUrdu(text: string): boolean {
-  return URDU_REGEX.test(text);
+/**
+ * Determines whether a line/paragraph is predominantly Urdu script.
+ * Prevents a single Urdu word (like "مائیکرو مرسی") inside an English reply
+ * from flipping an entire English paragraph into Right-to-Left.
+ */
+function isPredominantlyUrdu(text: string): boolean {
+  const urduMatches = text.match(/[\u0600-\u06FF]/g) || [];
+  const latinMatches = text.match(/[A-Za-z]/g) || [];
+  if (urduMatches.length === 0) return false;
+  return urduMatches.length > latinMatches.length;
 }
 
 /**
  * Renders assistant/user text cleanly:
  * - Converts **bold** segments into <strong> elements without showing raw asterisks
- * - Strips stray markdown heading/star artifacts
- * - Preserves paragraphs and line breaks
+ * - Evaluates LTR vs RTL per paragraph so English never aligns backward
  */
 function FormattedMessage({ text, isUser }: { text: string; isUser: boolean }) {
   const cleaned = text.replace(/^#{1,6}\s+/gm, "").trim();
@@ -32,9 +37,23 @@ function FormattedMessage({ text, isUser }: { text: string; isUser: boolean }) {
   return (
     <div className="space-y-1.5">
       {lines.map((line, lineIdx) => {
+        const lineRtl = isPredominantlyUrdu(line);
         const parts = line.split(/(\*\*[^*]+\*\*)/g);
         return (
-          <p key={lineIdx} className="m-0">
+          <p
+            key={lineIdx}
+            dir={lineRtl ? "rtl" : "ltr"}
+            style={
+              lineRtl
+                ? {
+                    fontFamily: '"Noto Nastaliq Urdu", serif',
+                    lineHeight: 2,
+                    unicodeBidi: "plaintext",
+                  }
+                : { unicodeBidi: "plaintext" }
+            }
+            className={cn("m-0", lineRtl ? "text-right" : "text-left leading-relaxed")}
+          >
             {parts.map((part, partIdx) => {
               if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
                 return (
@@ -109,7 +128,7 @@ export function ChatbotWidget() {
 
   if (!enabled) return null;
 
-  const inputIsUrdu = hasUrdu(input) || (input.length === 0 && lang === "ur");
+  const inputIsUrdu = isPredominantlyUrdu(input) || (input.length === 0 && lang === "ur");
 
   return (
     <>
@@ -144,16 +163,15 @@ export function ChatbotWidget() {
 
             <div ref={listRef} className="mm-scroll max-h-80 space-y-3 overflow-y-auto bg-slate-50 p-4">
               {messages.map((m, i) => {
-                const rtl = hasUrdu(m.content);
+                const rtl = isPredominantlyUrdu(m.content);
                 const isUser = m.role === "user";
                 return (
                   <div
                     key={i}
                     dir={rtl ? "rtl" : "ltr"}
-                    style={rtl ? { fontFamily: '"Noto Nastaliq Urdu", serif', lineHeight: 2 } : undefined}
                     className={cn(
                       "w-fit max-w-[90%] rounded-2xl px-3.5 py-2.5 text-sm",
-                      rtl ? "text-right" : "text-left leading-relaxed",
+                      rtl ? "text-right" : "text-left",
                       isUser
                         ? "ms-auto rounded-ee-sm bg-emerald-700 text-white"
                         : "me-auto rounded-es-sm border border-slate-200 bg-white text-slate-800 shadow-sm"
