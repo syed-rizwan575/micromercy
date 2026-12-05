@@ -6,10 +6,53 @@ import { Bot, Loader2, MessageCircle, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/client/api";
 import { useLang } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 
 interface ChatMessage {
   role: "user" | "assistant";
   content: string;
+}
+
+const URDU_REGEX = /[\u0600-\u06FF]/;
+
+function hasUrdu(text: string): boolean {
+  return URDU_REGEX.test(text);
+}
+
+/**
+ * Renders assistant/user text cleanly:
+ * - Converts **bold** segments into <strong> elements without showing raw asterisks
+ * - Strips stray markdown heading/star artifacts
+ * - Preserves paragraphs and line breaks
+ */
+function FormattedMessage({ text, isUser }: { text: string; isUser: boolean }) {
+  const cleaned = text.replace(/^#{1,6}\s+/gm, "").trim();
+  const lines = cleaned.split(/\n+/);
+
+  return (
+    <div className="space-y-1.5">
+      {lines.map((line, lineIdx) => {
+        const parts = line.split(/(\*\*[^*]+\*\*)/g);
+        return (
+          <p key={lineIdx} className="m-0">
+            {parts.map((part, partIdx) => {
+              if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+                return (
+                  <strong
+                    key={partIdx}
+                    className={isUser ? "font-extrabold text-white" : "font-bold text-slate-950"}
+                  >
+                    {part.slice(2, -2)}
+                  </strong>
+                );
+              }
+              return <React.Fragment key={partIdx}>{part.replace(/\*/g, "")}</React.Fragment>;
+            })}
+          </p>
+        );
+      })}
+    </div>
+  );
 }
 
 /**
@@ -38,7 +81,7 @@ export function ChatbotWidget() {
   }, [open, messages.length, t]);
 
   React.useEffect(() => {
-    listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
+    listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
   }, [messages, thinking]);
 
   async function send(text: string) {
@@ -66,6 +109,8 @@ export function ChatbotWidget() {
 
   if (!enabled) return null;
 
+  const inputIsUrdu = hasUrdu(input) || (input.length === 0 && lang === "ur");
+
   return (
     <>
       <AnimatePresence>
@@ -75,7 +120,7 @@ export function ChatbotWidget() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 24, scale: 0.96 }}
             transition={{ duration: 0.2 }}
-            className="fixed bottom-24 end-4 z-50 flex w-[min(92vw,380px)] flex-col overflow-hidden rounded-2xl border border-emerald-200 bg-white shadow-2xl"
+            className="fixed bottom-24 end-4 z-50 flex w-[min(92vw,390px)] flex-col overflow-hidden rounded-2xl border border-emerald-200 bg-white shadow-2xl"
             role="dialog"
             aria-label={t("chat.title")}
           >
@@ -98,18 +143,26 @@ export function ChatbotWidget() {
             </div>
 
             <div ref={listRef} className="mm-scroll max-h-80 space-y-3 overflow-y-auto bg-slate-50 p-4">
-              {messages.map((m, i) => (
-                <div
-                  key={i}
-                  className={
-                    m.role === "user"
-                      ? "ms-auto w-fit max-w-[85%] rounded-2xl rounded-ee-sm bg-emerald-700 px-3.5 py-2 text-sm text-white"
-                      : "me-auto w-fit max-w-[90%] rounded-2xl rounded-es-sm border border-slate-200 bg-white px-3.5 py-2 text-sm leading-relaxed text-slate-800 shadow-sm"
-                  }
-                >
-                  {m.content}
-                </div>
-              ))}
+              {messages.map((m, i) => {
+                const rtl = hasUrdu(m.content);
+                const isUser = m.role === "user";
+                return (
+                  <div
+                    key={i}
+                    dir={rtl ? "rtl" : "ltr"}
+                    style={rtl ? { fontFamily: '"Noto Nastaliq Urdu", serif', lineHeight: 2 } : undefined}
+                    className={cn(
+                      "w-fit max-w-[90%] rounded-2xl px-3.5 py-2.5 text-sm",
+                      rtl ? "text-right" : "text-left leading-relaxed",
+                      isUser
+                        ? "ms-auto rounded-ee-sm bg-emerald-700 text-white"
+                        : "me-auto rounded-es-sm border border-slate-200 bg-white text-slate-800 shadow-sm"
+                    )}
+                  >
+                    <FormattedMessage text={m.content} isUser={isUser} />
+                  </div>
+                );
+              })}
               {thinking && (
                 <p className="me-auto flex w-fit items-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-500">
                   <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
@@ -142,6 +195,7 @@ export function ChatbotWidget() {
               <input
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
+                dir={inputIsUrdu ? "rtl" : "ltr"}
                 placeholder={t("chat.ph")}
                 aria-label={t("chat.ph")}
                 className="h-11 min-w-0 flex-1 rounded-xl border border-slate-300 px-3 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"

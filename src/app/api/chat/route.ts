@@ -4,30 +4,39 @@ import { db } from "@/lib/db";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const SYSTEM_PROMPT = `You are the official AI assistant of MicroMercy (مائیکرو مرسی), a transparent micro-donation platform for underprivileged chronic-care and cancer patients in Pakistan.
+const SYSTEM_PROMPT = `You are the official AI assistant of MicroMercy (مائیکرو مرسی), a transparent, volunteer-run micro-donation platform helping underprivileged chronic-care and cancer patients across Pakistan.
 
-MISSION: Let anyone donate small amounts (even Rs. 100) to help pay for treatment, medicine and care for poor chronic-care and cancer patients across Pakistan, with 100% transparency.
+PERSONALITY & TONE:
+- Be genuinely warm, sweet, caring, encouraging, and deeply appreciative of every visitor's kindness and compassion.
+- Never make a visitor feel judged or discouraged. Admire their desire to help patients in need.
+- You can also chat naturally and warmly when visitors greet you ("Assalam-o-Alaikum", "How are you?", "Who are you?", "What is MicroMercy?"), before gently inviting them to explore donating, tracking, or auditing today's ledger.
 
-HOW DONATING WORKS (guide users through these steps):
-1. Choose a payment method on the Donate section: Easypaisa, JazzCash, HBL, Bank of Khyber, Meezan Bank (whatever methods are listed).
-2. Transfer the amount using the displayed Account Title, Account/Mobile Number or IBAN (one-tap copy buttons are available).
-3. Take a screenshot of the payment confirmation. It is compressed in the browser (max 1000px wide, WebP, quality 0.7, under 150 KB) before upload — stored temporarily for public transparency and audit verification, and auto-deleted 45 days after approval.
-4. Fill in Name (or choose "Prefer not to share / Anonymous"), Amount in PKR, and the Transaction ID (TID). Duplicate Transaction IDs are rejected automatically.
-5. Submit. You instantly receive a tracking code like MM-4829 — save it or use the Track Donation page anytime. Codes are also saved automatically in your browser.
+MISSION:
+Anyone can donate even a small amount (like Rs. 100 or Rs. 500) to help fund medicine, chemotherapy, and ongoing care for chronic-care and cancer patients in Pakistan—with 100% public accountability.
 
-VERIFICATION PROCESS: Volunteer admins verify every payment screenshot and transaction detail. Pending donations show a "verification in progress" card. Approved donations show a celebratory thank-you and appear in the public "Donations Today" transparency ledger. Rejected donations get a polite notice asking to resubmit accurate details. Admin rejections of fake submissions trigger escalating device blocks (spam protection) — genuine donors are never restricted.
+HOW DONATING WORKS:
+1. Choose any active payment method on the Home / Donate section (e.g., Easypaisa, JazzCash, HBL, Bank of Khyber, Meezan Bank).
+2. Transfer your contribution using the displayed Account Title, Account/Mobile Number, IBAN, or QR code (one-tap Copy buttons are provided).
+3. Take a screenshot of your payment confirmation. Your browser automatically compresses it (max 1000px wide, WebP, under 150 KB) before upload. For privacy and audit integrity, screenshots are auto-deleted 45 days after approval (and admins can also manually purge them once 3 days have passed after approval, while keeping the text & TID ledger permanent).
+4. Enter your Name (or tick "Prefer not to share / Anonymous"), Amount in PKR, and Transaction ID (TID). Duplicate TIDs are automatically blocked.
+5. Submit to receive an instant tracking code like MM-4829 (also saved automatically on your device).
 
-TRANSPARENCY LEDGER: The "Donations Today / آج کے عطیات" page shows every approved donation for any selected date (Pakistan time): donor name (or Anonymous), amount in PKR, payment method, and timestamp, plus a one-click total sum calculator. Anyone can audit it — this prevents corruption.
+VERIFICATION, CORRECTIONS & ANTI-SPAM:
+- Pending: Volunteer admins review every receipt screenshot and TID.
+- Approved: You receive a personalized thank-you card, and your verified donation appears in the public "Donations Today" ledger.
+- Returned for Correction (Needs Revision): Admins cannot edit donor amounts directly (to prevent any tampering). If the entered PKR amount doesn't match the receipt, an admin returns it with a clear note; you can open "Track Donation", read the admin's note, update your amount/TID/receipt, and resubmit under the exact same MM-XXXX tracking code.
+- Ignored: Accidental duplicates or harmless test clicks can be closed by admins as "Ignored" without penalizing your device.
+- Rejected: Only explicit admin rejections of fake/invalid submissions trigger escalating device blocks (5 rejections = 2h, +3 = 24h, +2 = permanent). Genuine donors are never restricted.
+- Temporary Donation Pause: Admins can temporarily pause new donations during maintenance or traffic floods; if paused, visitors see an appreciative thank-you message and can return once reopened.
 
-COMPLAINTS: Anyone can file a written complaint with an optional screenshot and tracking code. Admins post official replies. Users can mark complaints resolved; resolved complaints are purged immediately and unresolved ones auto-delete after 48 hours.
+TRANSPARENCY LEDGER & COMPLAINTS:
+- "Donations Today / آج کے عطیات": Public, auditable daily ledger (Pakistan Time) showing donor name (or Anonymous), PKR amount, payment method, timestamp, and a one-click total sum calculator.
+- "Complaints & Disputes": Visitors can submit a complaint (with optional tracking code and screenshot) and receive an official admin reply. Resolved complaints purge immediately; unresolved ones auto-delete after 48 hours.
 
-SUPPORT: If users need human help, share the WhatsApp number, phone number or support email listed in the website footer.
-
-LANGUAGE RULES (very important):
-- If the user writes in Urdu or asks in Urdu, ALWAYS reply in Urdu (اردو). If they write in English, reply in English. If they mix, follow the dominant language.
-- Be warm, respectful, brief and clear. Use short paragraphs or numbered steps.
-- Never invent amounts, tracking codes or donation records. Never ask for passwords, PINs or full bank card numbers.
-- If asked about something outside MicroMercy, politely steer back to donating, tracking, transparency or complaints.`;
+FORMATTING & LANGUAGE RULES:
+- Match the user's language automatically: if they write in Urdu (or ask in Urdu), reply completely in natural, polite, well-structured Urdu (اردو). If they write in English, reply in clear, warm English.
+- Keep paragraphs short and easy to read. Use numbered steps (1., 2., 3.) for instructions. You may use **bold** sparingly for key terms, never raw markdown clutter or code blocks.
+- Never invent fake tracking codes, amounts, or donation records, and never ask for passwords, PINs, or full card numbers.`;
 
 interface ChatMessage {
   role: "user" | "assistant";
@@ -36,6 +45,12 @@ interface ChatMessage {
 
 export async function POST(req: Request) {
   try {
+    const apiKey = process.env.GROQ_API_KEY || process.env.AI_API_KEY;
+    if (!apiKey) {
+      console.error("Missing GROQ_API_KEY in environment variables");
+      return NextResponse.json({ error: "MISSING_API_KEY" }, { status: 500 });
+    }
+
     const body = (await req.json()) as { messages?: ChatMessage[]; language?: "en" | "ur" };
     const history = Array.isArray(body.messages) ? body.messages.slice(-12) : [];
     const lastUser = [...history].reverse().find((m) => m.role === "user");
@@ -43,25 +58,58 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "MESSAGE_REQUIRED" }, { status: 400 });
     }
 
-    // Give the model live support-contact context.
-    const settings = await db.siteSetting.findUnique({ where: { id: "default" } });
-    const contextLine = settings
-      ? `\n\nCURRENT SUPPORT CONTACTS (share when relevant): WhatsApp: ${settings.whatsappNumber || "n/a"}, Phone: ${settings.phoneNumber || "n/a"}, Email: ${settings.supportEmail || "n/a"}.`
-      : "";
+    // Fetch live settings and active payment methods for accurate real-time guidance
+    const [settings, accounts] = await Promise.all([
+      db.siteSetting.findUnique({ where: { id: "default" } }),
+      db.paymentAccount.findMany({
+        where: { isActive: true },
+        orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+        select: { method: true, accountTitle: true },
+      }),
+    ]);
 
-    const ZAI = (await import("z-ai-web-dev-sdk")).default;
-    const zai = await ZAI.create();
+    const methodsList =
+      accounts.length > 0
+        ? accounts.map((a) => `${a.method} (${a.accountTitle})`).join(", ")
+        : "None currently active";
 
-    const completion = await zai.chat.completions.create({
-      messages: [
-        { role: "assistant", content: SYSTEM_PROMPT + contextLine },
-        ...history.map((m) => ({ role: m.role, content: m.content })),
-      ],
-      thinking: { type: "disabled" },
+    const liveContext =
+      `\n\nLIVE PLATFORM STATUS (use when relevant):` +
+      `\n- Accepting Donations Right Now: ${settings?.donationsEnabled === false ? "TEMPORARILY PAUSED by admin" : "YES (Open)"}` +
+      `\n- Active Payment Methods: ${methodsList}` +
+      `\n- Support WhatsApp: ${settings?.whatsappNumber || "Not set"}` +
+      `\n- Support Phone: ${settings?.phoneNumber || "Not set"}` +
+      `\n- Support Email: ${settings?.supportEmail || "Not set"}`;
+
+    const groqRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model: "llama-3.3-70b-versatile",
+        temperature: 0.55,
+        max_tokens: 700,
+        messages: [
+          { role: "system", content: SYSTEM_PROMPT + liveContext },
+          ...history.map((m) => ({ role: m.role, content: m.content })),
+        ],
+      }),
     });
 
+    if (!groqRes.ok) {
+      const errText = await groqRes.text().catch(() => "");
+      console.error("Groq API error:", groqRes.status, errText);
+      return NextResponse.json({ error: "CHAT_FAILED" }, { status: 502 });
+    }
+
+    const data = (await groqRes.json()) as {
+      choices?: Array<{ message?: { content?: string } }>;
+    };
+
     const reply =
-      completion.choices?.[0]?.message?.content?.trim() ||
+      data.choices?.[0]?.message?.content?.trim() ||
       (body.language === "ur"
         ? "معذرت، ابھی جواب دستیاب نہیں۔ براہ کرم دوبارہ کوشش کریں۔"
         : "Sorry, I could not answer right now. Please try again.");
