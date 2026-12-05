@@ -18,12 +18,13 @@ MicroMercy was created as an independent volunteer initiative by **Syed Rizwan U
 * **Public Daily Transparency Ledger:** Lists every verified donation for any selected date in Pakistan Standard Time (PKT) with donor name (or Anonymous), PKR amount, payment method, timestamp, and a one-click total sum calculator.
 * **Complaints and Dispute Resolution:** Allows visitors to submit written complaints with an optional tracking code and compressed screenshot, receive official admin replies, and mark issues resolved.
 * **Escalating Anti-Spam Protection:** Combines hashed IP addresses, device fingerprints, and user agents. Only explicit admin rejections of invalid submissions trigger progressive cooldowns (5 rejections lead to a 2-hour block, 3 additional rejections trigger a 24-hour block, and 2 further rejections result in a permanent block). Non-penalizing `Ignore` actions handle accidental duplicate clicks cleanly.
-* **Comprehensive Admin Dashboard:** Protected by signed HTTP-only session cookies, offering four management panels:
+* **Comprehensive Admin Dashboard:** Accessed directly via `/#/admin` (hidden from the public visitor navigation drawer) and protected by timing-safe password verification and signed HTTP-only session cookies, offering four management panels:
   * **Donations Verification:** Filterable queue with zoomable receipt inspection, approve/return-for-revision/ignore/reject actions, and manual screenshot purging after 3 days of approval.
   * **Payment Accounts Manager:** Add, edit, reorder, or toggle payment channels and QR codes.
   * **Complaints Center:** Review open disputes and post official responses.
   * **Site Settings and Emergency Controls:** Toggle global donation acceptance on or off (for maintenance or high-traffic pauses), enable or disable the AI assistant, and update public support contacts.
-* **Bilingual AI Assistant:** Floating conversational widget powered by Groq (`openai/gpt-oss-120b`) with live awareness of active payment methods, donation pause status, and support contacts. Automatically detects English (LTR) and Urdu (RTL) per paragraph for clean typography.
+* **Security and Rate Limiting:** Protects `/api/admin/login` with a 5-attempt / 15-minute per-IP brute-force cooldown and constant-time credential comparison, and enforces a 15-requests-per-minute per-IP rate limit on `/api/chat` to safeguard API quotas.
+* **Bilingual AI Assistant:** Floating conversational widget powered by Groq (`openai/gpt-oss-120b`) with live awareness of active payment methods, donation pause status, support contacts, and the platform's founding story. Evaluates English (LTR) and Urdu (RTL) per paragraph for consistent typography across mobile and desktop screens.
 * **Automated Data Retention and Keep-Alive Cron:** Scheduled daily via `vercel.json` (`/api/cron/cleanup`) to purge resolved complaints immediately, remove unresolved complaints after 48 hours, delete approved receipt images after 45 days while retaining permanent text ledger records, and ping PostgreSQL to maintain database availability.
 
 ## Technology Stack
