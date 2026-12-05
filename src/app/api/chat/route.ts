@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
@@ -51,7 +51,14 @@ interface ChatMessage {
 }
 
 export async function POST(req: Request) {
-  try {
+  try { const ip = getClientIp(req);
+ const limit = checkRateLimit(`chat:${ip}`, 15, 60 * 1000);
+ if (!limit.allowed) {
+   return NextResponse.json(
+     { error: "RATE_LIMITED", retryAfterSec: limit.retryAfterSec },
+     { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } }
+   );
+ }
     const apiKey = process.env.GROQ_API_KEY || process.env.AI_API_KEY;
     if (!apiKey) {
       console.error("Missing GROQ_API_KEY in environment variables");
