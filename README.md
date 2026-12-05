@@ -1,83 +1,57 @@
 # MicroMercy
 
-Transparent micro-donations for underprivileged chronic-care and cancer patients in Pakistan.
-Bilingual (English / اردو) Next.js 16 application with a public daily transparency ledger,
-donation tracking, complaints with official replies, an admin verification dashboard,
-escalating anti-spam protection and an AI assistant.
+MicroMercy is a bilingual (English / اردو) micro-donation web platform built to connect everyday donors with underprivileged chronic-care and cancer patients across Pakistan. Designed with radical financial transparency in mind, the platform allows contributors to send even small amounts (such as Rs. 100 or Rs. 500) and verify every approved rupee on a public daily ledger.
 
-## Features
+**Live Production Deployment:** [micromercy-g8of.vercel.app](https://micromercy-g8of.vercel.app/#/)
 
-- **Bilingual UI (EN/UR)** — instant pill toggle in the navbar and slide-out sidebar; full RTL
-  layout with the Noto Nastaliq Urdu typeface.
-- **Hero carousel** — 4 auto-playing slides (5s, pause-on-hover, manual dots) with rotating
-  motivational phrases and a Donate Now CTA. Replace `/public/images/slide1-4.jpg` with your photos.
-- **Donor flow** — dynamic payment accounts (Easypaisa, JazzCash, HBL, Bank of Khyber, Meezan Bank)
-  with account title, number, IBAN, one-tap copy buttons, custom instructions and QR codes.
-- **Client-side receipt compression** — HTML5 Canvas resizes screenshots to max 1000px wide and
-  encodes WebP at quality 0.7 (under 150 KB) before upload.
-- **Tracking codes** — every submission gets a unique `MM-XXXX` code (saved in localStorage) for
-  live status checks: Pending / Approved (personalized thank-you) / Rejected (resubmit guidance).
-- **Public transparency ledger** — audit all approved donations for any PKT date with a one-click
-  verified total calculator.
-- **Complaints & disputes** — optional compressed screenshot + tracking code, admin official
-  replies, user "Resolved / مطمئن" confirmation.
-- **Escalating anti-spam** — hashed IP + device fingerprint + user agent; only admin rejections
-  count as wrong attempts: 5 → 2h block, 3 more → 24h block, 2 more → permanent block.
-- **Admin dashboard** — 4 beginner-friendly tabs: Donations Verification (filters, sorting,
-  zoomable receipt preview, approve/reject, delete-rejected-only), Payment Accounts Manager,
-  Complaints Center, Site Settings & support contacts with AI chatbot toggle.
-- **AI assistant** — floating bilingual chatbot powered by `z-ai-web-dev-sdk` with full knowledge
-  of the donation process, verification, ledger and support contacts.
-- **Auto-purge cron** — `/api/cron/cleanup` deletes resolved complaints immediately, unresolved
-  complaints after 48h, and approved receipt images after 45 days (text records are kept
-  permanently). Includes a 7-day database keep-alive ping; scheduled daily in `vercel.json`.
+## Background and Motivation
 
-## Getting started
+MicroMercy was created as an independent volunteer initiative by **Syed Rizwan Ullah** (BS in Computer Science, University of Malakand, 2026). The project grew out of personal childhood experience: his young nephew, Ayan, fought blood cancer for more than six consecutive years before passing away. Spending countless nights in hospital wards alongside families who could not afford basic palliative care or essential medicines left a lasting conviction to build practical technology that help ease human suffering, reduces corruption barriers and makes charitable giving directly auditable.
 
-```bash
-bun install               # or npm install
-cp .env.example .env      # then edit values
-bun run db:push           # create the SQLite schema
-bun run db:seed           # seed payment accounts + site settings
-bun run dev               # http://localhost:3000
-```
+## Core Features
 
-### Environment variables
+* **Bilingual Interface (English and Urdu):** Instant pill switcher (`EN / اردو`) in the sticky top navigation bar with full Right-to-Left (RTL) layout adaptation and the Noto Nastaliq Urdu typeface, paired with a clean slide-out navigation drawer across desktop and mobile viewports.
+* **Motivational Hero Carousel:** Four auto-playing slides (5-second intervals, pause-on-hover, manual navigation dots and arrows) highlighting patient stories and direct calls to action.
+* **Guided Donor Workflow:** Displays active payment accounts (such as Easypaisa, JazzCash, HBL, Bank of Khyber, and Meezan Bank) with account titles, IBANs, one-tap copy buttons, custom transfer instructions, and QR codes.
+* **Client-Side Receipt Compression:** Resizes payment screenshots in the browser via HTML5 Canvas to a maximum width of 1000px and encodes them in WebP format at 0.7 quality (under 150 KB) prior to database submission, preventing duplicate Transaction IDs (TIDs).
+* **Instant Tracking and Donor Revision Flow:** Generates a unique `MM-XXXX` tracking code stored automatically in browser `localStorage`. Donors can track live statuses (`Pending`, `Approved`, `Needs Revision`, `Ignored`, or `Rejected`), read admin feedback notes, and resubmit corrected amounts, TIDs, or receipts under the same tracking code without admin tampering.
+* **Public Daily Transparency Ledger:** Lists every verified donation for any selected date in Pakistan Standard Time (PKT) with donor name (or Anonymous), PKR amount, payment method, timestamp, and a one-click total sum calculator.
+* **Complaints and Dispute Resolution:** Allows visitors to submit written complaints with an optional tracking code and compressed screenshot, receive official admin replies, and mark issues resolved.
+* **Escalating Anti-Spam Protection:** Combines hashed IP addresses, device fingerprints, and user agents. Only explicit admin rejections of invalid submissions trigger progressive cooldowns (5 rejections lead to a 2-hour block, 3 additional rejections trigger a 24-hour block, and 2 further rejections result in a permanent block). Non-penalizing `Ignore` actions handle accidental duplicate clicks cleanly.
+* **Comprehensive Admin Dashboard:** Protected by signed HTTP-only session cookies, offering four management panels:
+  * **Donations Verification:** Filterable queue with zoomable receipt inspection, approve/return-for-revision/ignore/reject actions, and manual screenshot purging after 3 days of approval.
+  * **Payment Accounts Manager:** Add, edit, reorder, or toggle payment channels and QR codes.
+  * **Complaints Center:** Review open disputes and post official responses.
+  * **Site Settings and Emergency Controls:** Toggle global donation acceptance on or off (for maintenance or high-traffic pauses), enable or disable the AI assistant, and update public support contacts.
+* **Bilingual AI Assistant:** Floating conversational widget powered by Groq (`openai/gpt-oss-120b`) with live awareness of active payment methods, donation pause status, and support contacts. Automatically detects English (LTR) and Urdu (RTL) per paragraph for clean typography.
+* **Automated Data Retention and Keep-Alive Cron:** Scheduled daily via `vercel.json` (`/api/cron/cleanup`) to purge resolved complaints immediately, remove unresolved complaints after 48 hours, delete approved receipt images after 45 days while retaining permanent text ledger records, and ping PostgreSQL to maintain database availability.
 
-| Variable | Purpose |
-| --- | --- |
-| `DATABASE_URL` | SQLite database path (Prisma) |
-| `ADMIN_PASSWORD` | Admin dashboard login password |
-| `ADMIN_SESSION_SECRET` | Secret used to sign the admin session cookie |
-| `AI_API_KEY` | Optional — AI assistant key (z-ai-web-dev-sdk backend) |
+## Technology Stack
 
-`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY` are
-documented in `.env.example` for a future live-Supabase deployment; the Prisma schema mirrors the
-Supabase table design (`payment_accounts`, `donations`, `blocked_actors`, `complaints`,
-`site_settings`) so the data layer can be swapped without touching the UI or API contracts.
+| Layer | Technologies |
+| :--- | :--- |
+| **Frontend Framework** | Next.js 16 (App Router), React, TypeScript |
+| **Styling and Animation** | Tailwind CSS 4, shadcn/ui, Framer Motion, Lucide Icons |
+| **Database and ORM** | PostgreSQL (Supabase), Prisma ORM |
+| **AI Inference** | Groq REST API (`openai/gpt-oss-120b`) |
+| **Deployment and Scheduling** | Vercel Hosting, Vercel Daily Cron Jobs |
 
-### Navigation
+## Application Views
 
-The app is a single-route SPA (`/`) with hash-based views:
+MicroMercy operates as a single-page application using hash-based routing:
 
-| View | URL |
-| --- | --- |
-| Home (hero + donate) | `/#/` |
-| Track donation | `/#/track` |
-| Donations Today (ledger) | `/#/transparency` |
-| Complaints | `/#/complaints` |
-| Admin dashboard | `/#/admin` |
+| View | Route | Description |
+| :--- | :--- | :--- |
+| **Home** | `/#/` | Hero carousel, mission overview, and donation submission form |
+| **Track Donation** | `/#/track` | Real-time status lookup and revision resubmission using `MM-XXXX` codes |
+| **Donations Today** | `/#/transparency` | Public PKT daily audit ledger and verified total calculator |
+| **Complaints** | `/#/complaints` | Dispute submission portal and official admin reply viewer |
+| **Admin Dashboard** | `/#/admin` | Password-protected verification, payment account, and settings portal |
 
-## Tech stack
+## Local Setup and Installation
 
-Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · shadcn/ui · Prisma (SQLite) ·
-z-ai-web-dev-sdk (AI chat) · Framer Motion.
-
-## Scripts
-
-| Command | Description |
-| --- | --- |
-| `bun run dev` | Start the dev server on port 3000 |
-| `bun run lint` | ESLint check |
-| `bun run db:push` | Push the Prisma schema |
-| `bun run db:seed` | Seed default payment accounts & settings |
+1. **Clone the repository and install dependencies:**
+   ```bash
+   git clone [https://github.com/syed-rizwan575/micromercy.git](https://github.com/syed-rizwan575/micromercy.git)
+   cd micromercy
+   bun install
