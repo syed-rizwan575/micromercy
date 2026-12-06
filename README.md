@@ -4,7 +4,7 @@ MicroMercy is a bilingual (English / اردو) micro-donation web platform built
 
 **Live Production Deployment:** [micromercy-g8of.vercel.app](https://micromercy-g8of.vercel.app/#/)
 
-![MicroMercy Platform Preview](public/mercy.jpg)
+![MicroMercy Platform Preview](public/mercy.png)
 
 ## Background and Motivation
 
