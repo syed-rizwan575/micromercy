@@ -4,6 +4,8 @@ MicroMercy is a bilingual (English / اردو) micro-donation web platform built
 
 **Live Production Deployment:** [micromercy-g8of.vercel.app](https://micromercy-g8of.vercel.app/#/)
 
+![MicroMercy Platform Preview](public/mercy.jpg)
+
 ## Background and Motivation
 
 MicroMercy was created as an independent volunteer initiative by **Syed Rizwan Ullah** (BS in Computer Science, University of Malakand, 2026). The project grew out of personal childhood experience: his young nephew, Ayan, fought blood cancer for more than six consecutive years before passing away. Spending countless nights in hospital wards alongside families who could not afford basic palliative care or essential medicines left a lasting conviction to build practical technology that help ease human suffering, reduces corruption barriers and makes charitable giving directly auditable.
