@@ -10,26 +10,19 @@ export function pktDayRange(dateStr: string): { start: Date; end: Date } {
 }
 
 export async function cleanupExpired(): Promise<{
-  resolvedComplaints: number;
   expiredComplaints: number;
   purgedReceipts: number;
 }> {
   const now = new Date();
 
-  // 1. Delete resolved complaints (and their screenshots) immediately.
-  const resolvedComplaints = await db.complaint.deleteMany({
-    where: { status: "RESOLVED" },
-  });
-
-  // 2. Delete unresolved complaints older than 48 hours.
+  // 1. Delete all complaints (both OPEN and RESOLVED) once 48 hours have passed.
   const expiredComplaints = await db.complaint.deleteMany({
     where: {
-      status: "OPEN",
       createdAt: { lt: new Date(now.getTime() - 48 * 60 * 60 * 1000) },
     },
   });
 
-  // 3. Purge approved donation receipts older than 45 days, keep the text record forever.
+  // 2. Purge approved donation receipts older than 45 days, keep the text record forever.
   const purgedReceipts = await db.donation.updateMany({
     where: {
       status: "APPROVED",
@@ -40,7 +33,6 @@ export async function cleanupExpired(): Promise<{
   });
 
   return {
-    resolvedComplaints: resolvedComplaints.count,
     expiredComplaints: expiredComplaints.count,
     purgedReceipts: purgedReceipts.count,
   };

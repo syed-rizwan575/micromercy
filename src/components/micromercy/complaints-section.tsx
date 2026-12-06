@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { MessageSquareReply, MessageSquareWarning, ThumbsUp } from "lucide-react";
+import { Ban, Clock, MessageSquareReply, MessageSquareWarning, ThumbsUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -18,14 +18,33 @@ import { useLang } from "@/lib/i18n";
 import { ReceiptUpload } from "./receipt-upload";
 import type { ComplaintInfo } from "@/lib/types";
 
+function formatRemainingDuration(seconds: number): string {
+  if (seconds <= 60) return "less than 1 minute";
+  const days = Math.floor(seconds / 86400);
+  const hours = Math.floor((seconds % 86400) / 3600);
+  const mins = Math.floor((seconds % 3600) / 60);
+  const parts: string[] = [];
+  if (days > 0) parts.push(`${days} day${days > 1 ? "s" : ""}`);
+  if (hours > 0) parts.push(`${hours} hour${hours > 1 ? "s" : ""}`);
+  if (days === 0 && mins > 0) parts.push(`${mins} minute${mins > 1 ? "s" : ""}`);
+  return parts.join(", ");
+}
+
+interface BlockNotice {
+  isPermanent: boolean;
+  secondsRemaining: number | null;
+}
+
 export function ComplaintsSection() {
   const { t } = useLang();
+  const [submitterName, setSubmitterName] = React.useState("");
   const [message, setMessage] = React.useState("");
   const [trackingCode, setTrackingCode] = React.useState("");
   const [screenshot, setScreenshot] = React.useState<string | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
   const [success, setSuccess] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [blockNotice, setBlockNotice] = React.useState<BlockNotice | null>(null);
   const [mine, setMine] = React.useState<ComplaintInfo[] | null>(null);
 
   const loadMine = React.useCallback(async () => {
@@ -44,30 +63,62 @@ export function ComplaintsSection() {
     loadMine();
   }, [loadMine]);
 
+  function handleNameChange(raw: string) {
+    // Allow only English letters A-Z, a-z, and single spaces
+    const cleaned = raw.replace(/[^A-Za-z ]/g, "").replace(/\s{2,}/g, " ");
+    setSubmitterName(cleaned);
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setBlockNotice(null);
+
+    const cleanName = submitterName.trim();
+    if (cleanName.length < 2 || !/^[A-Za-z]+(?: [A-Za-z]+)*$/.test(cleanName)) {
+      setError("Please enter your name using English letters only (at least 2 characters, no numbers).");
+      return;
+    }
     if (message.trim().length < 5) {
       setError(t("complaints.error"));
       return;
     }
+
     setSubmitting(true);
     try {
-      const res = await apiFetch<{ id?: string }>("/api/complaints", {
+      const res = await apiFetch<{
+        id?: string;
+        error?: string;
+        isPermanent?: boolean;
+        secondsRemaining?: number | null;
+      }>("/api/complaints", {
         method: "POST",
         body: JSON.stringify({
+          submitterName: cleanName,
           message: message.trim(),
           trackingCode: trackingCode.trim() || undefined,
           screenshotData: screenshot || undefined,
         }),
       });
+
       if (res.ok && res.data?.id) {
         saveComplaintId(res.data.id);
         setSuccess(true);
+        setSubmitterName("");
         setMessage("");
         setTrackingCode("");
         setScreenshot(null);
         loadMine();
+      } else if (
+        res.status === 429 &&
+        (res.data?.error === "COMPLAINT_BLOCKED" || res.data?.error === "COMPLAINT_PERMANENT_BLOCK")
+      ) {
+        setBlockNotice({
+          isPermanent: Boolean(res.data?.isPermanent),
+          secondsRemaining: res.data?.secondsRemaining ?? null,
+        });
+      } else if (res.data?.error === "INVALID_NAME") {
+        setError("Please enter your name using English letters only (no numbers or symbols).");
       } else {
         setError(t("complaints.error"));
       }
@@ -107,7 +158,55 @@ export function ComplaintsSection() {
                 {t("complaints.success")}
               </p>
             )}
+
+            {blockNotice && (
+              <div
+                role="alert"
+                className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900"
+              >
+                {blockNotice.isPermanent ? (
+                  <div className="space-y-1.5">
+                    <p className="flex items-center gap-1.5 font-extrabold text-red-800">
+                      <Ban className="h-4 w-4 shrink-0" aria-hidden />
+                      Your device has been permanently blocked from submitting complaints.
+                    </p>
+                    <p className="text-xs leading-relaxed text-red-700">
+                      This restriction was applied due to repeated system flooding, uploading
+                      malicious or inappropriate files, or misuse of the complaints portal. If
+                      you believe this restriction was placed in error, please contact MicroMercy
+                      customer support directly for review.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-1">
+                    <p className="flex items-center gap-1.5 font-extrabold text-red-800">
+                      <Clock className="h-4 w-4 shrink-0" aria-hidden />
+                      Your device has been temporarily blocked from submitting complaints for{" "}
+                      {formatRemainingDuration(blockNotice.secondsRemaining ?? 3600)}.
+                    </p>
+                    <p className="text-xs text-red-700">
+                      Please try again after this restriction period expires.
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
+
             <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="complaint-name">Your Name (English letters only) *</Label>
+                <Input
+                  id="complaint-name"
+                  value={submitterName}
+                  onChange={(e) => handleNameChange(e.target.value)}
+                  placeholder="e.g., Ali Khan"
+                  maxLength={60}
+                  required
+                />
+                <p className="text-[11px] text-slate-400">
+                  Only English letters (A-Z) are allowed; numbers and special characters are not accepted.
+                </p>
+              </div>
               <div className="space-y-2">
                 <Label htmlFor="complaint-message">{t("complaints.messageLabel")} *</Label>
                 <Textarea

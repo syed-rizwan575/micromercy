@@ -235,7 +235,6 @@ function DonationsTab() {
   const [receipt, setReceipt] = React.useState<{ id: string; data: string } | null>(null);
   const [zoom, setZoom] = React.useState(1);
 
-  // Return-for-revision modal state
   const [returnTarget, setReturnTarget] = React.useState<AdminDonation | null>(null);
   const [returnNote, setReturnNote] = React.useState("");
   const [returning, setReturning] = React.useState(false);
@@ -346,7 +345,6 @@ function DonationsTab() {
 
   return (
     <div className="mt-5 space-y-4">
-      {/* Summary chips */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         {summaryChips.map((chip) => (
           <button
@@ -364,7 +362,6 @@ function DonationsTab() {
         ))}
       </div>
 
-      {/* Filters */}
       <div className="flex flex-wrap items-end gap-3">
         <div className="space-y-1">
           <Label className="text-xs text-slate-500">{t("track.statusLabel")}</Label>
@@ -402,7 +399,6 @@ function DonationsTab() {
         </Button>
       </div>
 
-      {/* List */}
       <div className="mm-scroll max-h-[580px] space-y-3 overflow-y-auto pe-1">
         {donations === null && (
           <>
@@ -539,7 +535,6 @@ function DonationsTab() {
       </div>
       <p className="text-xs text-slate-500">{t("admin.approvedProtected")}</p>
 
-      {/* Return for correction dialog */}
       <Dialog open={returnTarget !== null} onOpenChange={(open) => !open && setReturnTarget(null)}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
@@ -583,7 +578,6 @@ function DonationsTab() {
         </DialogContent>
       </Dialog>
 
-      {/* Zoomable receipt modal */}
       <Dialog open={receipt !== null} onOpenChange={(open) => !open && setReceipt(null)}>
         <DialogContent className="max-w-3xl">
           <DialogHeader>
@@ -782,7 +776,6 @@ function AccountsTab() {
         </div>
       )}
 
-      {/* Add / edit dialog */}
       <Dialog open={draft !== null} onOpenChange={(open) => !open && setDraft(null)}>
         <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
           <DialogHeader>
@@ -864,13 +857,24 @@ function AccountsTab() {
 
 /* ----------------------------- Tab 3: Complaints ----------------------------- */
 
+interface AdminComplaintItem extends ComplaintInfo {
+  submitterName?: string;
+  actorHash?: string;
+  blockStatus?: {
+    stage: number;
+    isPermanent: boolean;
+    blockedUntil: string | null;
+    isBlockedNow: boolean;
+  };
+}
+
 function ComplaintsTab() {
   const { t } = useLang();
-  const [complaints, setComplaints] = React.useState<ComplaintInfo[] | null>(null);
+  const [complaints, setComplaints] = React.useState<AdminComplaintItem[] | null>(null);
   const [replies, setReplies] = React.useState<Record<string, string>>({});
 
   const load = React.useCallback(async () => {
-    const res = await apiFetch<{ complaints: ComplaintInfo[] }>("/api/admin/complaints");
+    const res = await apiFetch<{ complaints: AdminComplaintItem[] }>("/api/admin/complaints");
     setComplaints(res.ok ? res.data?.complaints ?? [] : []);
   }, []);
 
@@ -889,71 +893,156 @@ function ComplaintsTab() {
     load();
   }
 
-  async function purge() {
+  async function purgeExpiredNow() {
     const res = await apiFetch("/api/admin/complaints", { method: "POST" });
     if (res.ok) load();
   }
 
-  async function removeOne(id: string) {
+  async function purgeScreenshotOnly(id: string) {
+    if (!window.confirm("Delete only the attached screenshot and keep the complaint text/reply?")) return;
+    await apiFetch(`/api/admin/complaints/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ action: "PURGE_SCREENSHOT" }),
+    });
+    load();
+  }
+
+  async function removeEntireComplaint(id: string) {
+    if (!window.confirm("Delete this entire resolved complaint and its reply permanently?")) return;
     await apiFetch(`/api/admin/complaints/${id}`, { method: "DELETE" });
     load();
   }
 
+  async function manageBlock(
+    id: string,
+    action: "BLOCK_ESCALATE" | "BLOCK_PERMANENT" | "UNBLOCK",
+    confirmMsg: string
+  ) {
+    if (!window.confirm(confirmMsg)) return;
+    await apiFetch(`/api/admin/complaints/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ action }),
+    });
+    load();
+  }
+
+  function renderBlockBadge(c: AdminComplaintItem) {
+    const st = c.blockStatus;
+    if (!st || st.stage === 0) return null;
+    if (st.isPermanent) {
+      return (
+        <Badge className="bg-red-700 text-white hover:bg-red-700">
+          Blocked Permanently
+        </Badge>
+      );
+    }
+    const label =
+      st.stage === 1
+        ? "Blocked 1st Time (24h)"
+        : st.stage === 2
+        ? "Blocked 2nd Time (72h)"
+        : "Blocked 3rd Time (1 Month)";
+    return (
+      <Badge
+        variant="outline"
+        className={
+          st.isBlockedNow
+            ? "border-red-300 bg-red-50 text-red-800"
+            : "border-slate-300 bg-slate-100 text-slate-600"
+        }
+      >
+        {label} {st.isBlockedNow ? "(Active)" : "(Expired)"}
+      </Badge>
+    );
+  }
+
+  function nextBlockButtonLabel(c: AdminComplaintItem): string {
+    const stage = c.blockStatus?.stage ?? 0;
+    if (stage === 0) return "Block (24h)";
+    if (stage === 1) return "Block 2nd (72h)";
+    if (stage === 2) return "Block 3rd (1 Month)";
+    return "Block Permanently";
+  }
+
   return (
     <div className="mt-5 space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-bold text-slate-900">{t("admin.tabComplaints")}</h2>
-        <Button variant="outline" onClick={purge} className="gap-1.5 rounded-xl">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="text-lg font-bold text-slate-900">{t("admin.tabComplaints")}</h2>
+          <p className="text-xs text-slate-500">
+            All complaints auto-delete after 48 hours. Reply/resolve a complaint to unlock manual screenshot or record deletion.
+          </p>
+        </div>
+        <Button variant="outline" onClick={purgeExpiredNow} className="gap-1.5 rounded-xl">
           <Eraser className="h-4 w-4" aria-hidden />
           {t("admin.complaintsPurge")}
         </Button>
       </div>
 
-      <div className="mm-scroll max-h-[600px] space-y-3 overflow-y-auto pe-1">
+      <div className="mm-scroll max-h-[640px] space-y-3 overflow-y-auto pe-1">
         {complaints === null && <Skeleton className="h-24 w-full" />}
         {complaints !== null && complaints.length === 0 && (
           <p className="py-10 text-center text-sm text-slate-500">{t("admin.noComplaints")}</p>
         )}
-        {complaints?.map((c) => (
-          <Card key={c.id} className="border-slate-200">
-            <CardContent className="space-y-3 p-5">
-              <div className="flex items-center justify-between gap-2">
-                <Badge
-                  className={c.status === "RESOLVED" ? "bg-emerald-700 text-white" : "bg-amber-100 text-amber-800"}
-                >
-                  {c.status === "RESOLVED" ? t("complaints.resolved") : t("complaints.open")}
-                </Badge>
-                <span className="text-xs text-slate-400">
-                  {new Date(c.createdAt).toLocaleString("en-GB", { timeZone: "Asia/Karachi" })}
-                  {c.trackingCode ? ` · ${c.trackingCode}` : ""}
-                </span>
-              </div>
-              <p className="text-sm leading-relaxed text-slate-700">{c.message}</p>
-              {c.screenshotData && (
-                <img
-                  src={c.screenshotData}
-                  alt="Complaint screenshot"
-                  className="max-h-48 rounded-lg border border-slate-200 object-contain"
-                />
-              )}
-              {c.reply && (
-                <div className="rounded-xl bg-blue-50 p-3 text-sm">
-                  <p className="flex items-center gap-1.5 text-xs font-bold text-blue-900">
-                    <MessageSquareReply className="h-3.5 w-3.5" aria-hidden />
-                    {t("complaints.reply")}
-                  </p>
-                  <p className="mt-1 text-slate-700">{c.reply}</p>
+        {complaints?.map((c) => {
+          const isRepliedOrResolved = c.status === "RESOLVED" || Boolean(c.reply);
+          const isPermanent = Boolean(c.blockStatus?.isPermanent);
+          const hasBlockHistory = (c.blockStatus?.stage ?? 0) > 0;
+
+          return (
+            <Card key={c.id} className="border-slate-200">
+              <CardContent className="space-y-3 p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-bold text-slate-900">
+                      {c.submitterName || "Anonymous"}
+                    </span>
+                    <Badge
+                      className={
+                        c.status === "RESOLVED"
+                          ? "bg-emerald-700 text-white"
+                          : "bg-amber-100 text-amber-800"
+                      }
+                    >
+                      {c.status === "RESOLVED" ? t("complaints.resolved") : t("complaints.open")}
+                    </Badge>
+                    {renderBlockBadge(c)}
+                  </div>
+                  <span className="text-xs text-slate-400">
+                    {new Date(c.createdAt).toLocaleString("en-GB", { timeZone: "Asia/Karachi" })}
+                    {c.trackingCode ? ` · ${c.trackingCode}` : ""}
+                  </span>
                 </div>
-              )}
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <Textarea
-                  value={replies[c.id] ?? ""}
-                  onChange={(e) => setReplies((r) => ({ ...r, [c.id]: e.target.value }))}
-                  placeholder={t("admin.replyPh")}
-                  rows={2}
-                  className="min-h-0 flex-1"
-                />
-                <div className="flex gap-2">
+
+                <p className="text-sm leading-relaxed text-slate-700">{c.message}</p>
+
+                {c.screenshotData && (
+                  <img
+                    src={c.screenshotData}
+                    alt="Complaint screenshot"
+                    className="max-h-48 rounded-lg border border-slate-200 object-contain"
+                  />
+                )}
+
+                {c.reply && (
+                  <div className="rounded-xl bg-blue-50 p-3 text-sm">
+                    <p className="flex items-center gap-1.5 text-xs font-bold text-blue-900">
+                      <MessageSquareReply className="h-3.5 w-3.5" aria-hidden />
+                      {t("complaints.reply")}
+                    </p>
+                    <p className="mt-1 text-slate-700">{c.reply}</p>
+                  </div>
+                )}
+
+                {/* Reply box */}
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <Textarea
+                    value={replies[c.id] ?? ""}
+                    onChange={(e) => setReplies((r) => ({ ...r, [c.id]: e.target.value }))}
+                    placeholder={t("admin.replyPh")}
+                    rows={2}
+                    className="min-h-0 flex-1"
+                  />
                   <Button
                     size="sm"
                     onClick={() => postReply(c.id)}
@@ -961,20 +1050,90 @@ function ComplaintsTab() {
                   >
                     {t("admin.postReply")}
                   </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => removeOne(c.id)}
-                    className="rounded-lg border-red-300 text-red-700 hover:bg-red-50"
-                    aria-label={t("admin.delete")}
-                  >
-                    <Delete className="h-4 w-4" aria-hidden />
-                  </Button>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
+
+                {/* Admin moderation & post-reply deletion controls */}
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {c.actorHash && !isPermanent && (
+                      <>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() =>
+                            manageBlock(
+                              c.id,
+                              "BLOCK_ESCALATE",
+                              `Apply ${nextBlockButtonLabel(c)} to ${c.submitterName || "this device"}?`
+                            )
+                          }
+                          className="rounded-lg border-amber-300 text-amber-900 hover:bg-amber-50"
+                        >
+                          {nextBlockButtonLabel(c)}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() =>
+                            manageBlock(
+                              c.id,
+                              "BLOCK_PERMANENT",
+                              `Permanently block ${c.submitterName || "this device"} from submitting complaints?`
+                            )
+                          }
+                          className="rounded-lg border-red-300 text-red-700 hover:bg-red-50"
+                        >
+                          Permanent Block
+                        </Button>
+                      </>
+                    )}
+                    {c.actorHash && hasBlockHistory && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          manageBlock(
+                            c.id,
+                            "UNBLOCK",
+                            `Unblock ${c.submitterName || "this device"} immediately?`
+                          )
+                        }
+                        className="rounded-lg border-emerald-300 text-emerald-800 hover:bg-emerald-50"
+                      >
+                        Unblock Device
+                      </Button>
+                    )}
+                  </div>
+
+                  {isRepliedOrResolved && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {c.screenshotData && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => purgeScreenshotOnly(c.id)}
+                          className="gap-1 rounded-lg border-amber-300 text-amber-800 hover:bg-amber-50"
+                        >
+                          <ImageOff className="h-3.5 w-3.5" aria-hidden />
+                          Delete Screenshot Only
+                        </Button>
+                      )}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => removeEntireComplaint(c.id)}
+                        className="gap-1 rounded-lg border-red-300 text-red-700 hover:bg-red-50"
+                      >
+                        <Delete className="h-3.5 w-3.5" aria-hidden />
+                        Delete Entire Complaint
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          );
+        })}
       </div>
     </div>
   );
@@ -1040,7 +1199,6 @@ function SettingsTab() {
         </div>
       </div>
 
-      {/* Global Donations Pause Toggle */}
       <div className="flex items-center justify-between rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4">
         <div className="pe-4">
           <p className="font-bold text-slate-900">{t("admin.donationsToggle")}</p>
@@ -1053,7 +1211,6 @@ function SettingsTab() {
         />
       </div>
 
-      {/* AI Chatbot Toggle */}
       <div className="flex items-center justify-between rounded-2xl border border-slate-200 p-4">
         <div className="pe-4">
           <p className="font-bold text-slate-900">{t("admin.chatbotToggle")}</p>
